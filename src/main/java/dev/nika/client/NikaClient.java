@@ -53,6 +53,8 @@ public class NikaClient implements ClientModInitializer {
     private static boolean noLagEnabled;
     private static boolean autoTotemEnabled;
     private static boolean crystalAssistEnabled = true;
+    private static boolean fastAnchorEnabled;
+    private static boolean fastCrystalEnabled;
     private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
     private static int oldRenderDistance, oldSimulationDistance;
@@ -205,6 +207,8 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("noLag", Boolean.toString(noLagEnabled));
             p.setProperty("autoTotem", Boolean.toString(autoTotemEnabled));
             p.setProperty("crystalAssist", Boolean.toString(crystalAssistEnabled));
+            p.setProperty("fastAnchor", Boolean.toString(fastAnchorEnabled));
+            p.setProperty("fastCrystal", Boolean.toString(fastCrystalEnabled));
             p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
@@ -228,6 +232,8 @@ public class NikaClient implements ClientModInitializer {
             noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
             autoTotemEnabled = Boolean.parseBoolean(p.getProperty("autoTotem", "false"));
             crystalAssistEnabled = Boolean.parseBoolean(p.getProperty("crystalAssist", "true"));
+            fastAnchorEnabled = Boolean.parseBoolean(p.getProperty("fastAnchor", "false"));
+            fastCrystalEnabled = Boolean.parseBoolean(p.getProperty("fastCrystal", "false"));
             waypoints.clear();
             for (String entry : p.getProperty("waypoints", "").split(";")) {
                 if (entry.isBlank()) continue;
@@ -258,6 +264,24 @@ public class NikaClient implements ClientModInitializer {
     public static boolean isAutoTotemEnabled() { return autoTotemEnabled; }
     public static boolean isCrystalAssistEnabled() { return crystalAssistEnabled; }
     public static void toggleCrystalAssist() { crystalAssistEnabled = !crystalAssistEnabled; saveConfig(); }
+    public static boolean isFastAnchorEnabled() { return fastAnchorEnabled; }
+    public static void toggleFastAnchor() { fastAnchorEnabled = !fastAnchorEnabled; saveConfig(); }
+    public static boolean isFastCrystalEnabled() { return fastCrystalEnabled; }
+    public static void toggleFastCrystal() { fastCrystalEnabled = !fastCrystalEnabled; saveConfig(); }
+
+    private static boolean isFastAnchorReady(Minecraft client) {
+        if (client == null || client.player == null || client.level == null
+            || !(client.hitResult instanceof BlockHitResult hit)) return false;
+        if (!client.level.getBlockState(hit.getBlockPos()).is(Blocks.RESPAWN_ANCHOR)) return false;
+        for (int slot = 0; slot < 9; slot++) {
+            if (client.player.getInventory().getItem(slot).is(Items.GLOWSTONE)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isFastCrystalReady(Minecraft client) {
+        return isCrystalPlacementReady(client);
+    }
 
     private static boolean isCrystalPlacementReady(Minecraft minecraft) {
         if (minecraft == null || minecraft.player == null || minecraft.level == null) return false;
@@ -365,6 +389,16 @@ public class NikaClient implements ClientModInitializer {
             graphics.drawString(minecraft.font, "CRYSTAL ASSIST: " + (ready ? "READY" : "WAITING"),
                 x + 8, y + line++ * 15, ready ? 0xFF83E6B1 : 0xFFFFC45C);
         }
+        if (fastAnchorEnabled) {
+            boolean ready = isFastAnchorReady(minecraft);
+            graphics.drawString(minecraft.font, "FAST ANCHOR: " + (ready ? "READY" : "CHECK TARGET / GLOWSTONE"),
+                x + 8, y + line++ * 15, ready ? 0xFF83E6B1 : 0xFFFFC45C);
+        }
+        if (fastCrystalEnabled) {
+            boolean ready = isFastCrystalReady(minecraft);
+            graphics.drawString(minecraft.font, "FAST CRYSTAL: " + (ready ? "READY" : "CHECK BASE / CRYSTAL"),
+                x + 8, y + line++ * 15, ready ? 0xFF83E6B1 : 0xFFFFC45C);
+        }
         if (storageEspEnabled) {
             graphics.drawString(minecraft.font, "NEARBY STORAGE  /  8m:", x + 8, y + line++ * 15, purple);
             for (int i = 0; i < Math.min(nearbyStorage.size(), 6); i++) {
@@ -443,6 +477,8 @@ public class NikaClient implements ClientModInitializer {
         if (clockEnabled) count++;
         if (minimapEnabled) count++;
         if (crystalAssistEnabled) count++;
+        if (fastAnchorEnabled) count++;
+        if (fastCrystalEnabled) count++;
         return count;
     }
 }
