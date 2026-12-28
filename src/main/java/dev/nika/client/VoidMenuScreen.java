@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.Util;
+import java.awt.Desktop;
 import net.fabricmc.loader.api.FabricLoader;
 
 public final class VoidMenuScreen extends Screen {
@@ -39,7 +39,7 @@ public final class VoidMenuScreen extends Screen {
             try {
                 var folder = FabricLoader.getInstance().getGameDir().resolve("resourcepacks");
                 try { java.nio.file.Files.createDirectories(folder); } catch (Exception ignored) { }
-                Util.getPlatform().openFile(folder.toFile());
+                Desktop.getDesktop().open(folder.toFile());
             } catch (Exception ignored) { }
         }).bounds(cx - w / 2, top + gap * 13, w, h).build());
         this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
