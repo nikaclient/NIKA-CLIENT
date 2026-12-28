@@ -30,8 +30,10 @@ public final class VoidMenuScreen extends Screen {
         addToggle(right, panelTop + row * 4, w, h, "No Lag Preset", NikaClient.isNoLagEnabled(), NikaClient::toggleNoLag);
         addToggle(left, panelTop + row * 5, w, h, "Auto Totem", NikaClient.isAutoTotemEnabled(), NikaClient::toggleAutoTotem);
         addToggle(right, panelTop + row * 5, w, h, "Crystal Assist", NikaClient.isCrystalAssistEnabled(), NikaClient::toggleCrystalAssist);
+        addToggle(left, panelTop + row * 6, w, h, "Fast Anchor", NikaClient.isFastAnchorEnabled(), NikaClient::toggleFastAnchor);
+        addToggle(right, panelTop + row * 6, w, h, "Fast Crystal", NikaClient.isFastCrystalEnabled(), NikaClient::toggleFastCrystal);
 
-        int actionsY = panelTop + row * 6 + 8;
+        int actionsY = panelTop + row * 7 + 8;
         this.addRenderableWidget(Button.builder(Component.literal("Installed Mods"), b ->
             this.minecraft.setScreen(new InstalledModsScreen(this)))
             .bounds(left, actionsY, w, h).build());
@@ -74,6 +76,8 @@ public final class VoidMenuScreen extends Screen {
             case "No Lag Preset" -> NikaClient.isNoLagEnabled();
             case "Auto Totem" -> NikaClient.isAutoTotemEnabled();
             case "Crystal Assist" -> NikaClient.isCrystalAssistEnabled();
+            case "Fast Anchor" -> NikaClient.isFastAnchorEnabled();
+            case "Fast Crystal" -> NikaClient.isFastCrystalEnabled();
             default -> false;
         };
     }
@@ -83,7 +87,7 @@ public final class VoidMenuScreen extends Screen {
         g.fill(0, 0, this.width, this.height, 0xD9080710);
         int cx = this.width / 2;
         int left = cx - 195, right = cx + 195;
-        int bottom = panelTop + 25 * 8 + 5;
+        int bottom = panelTop + 25 * 10 + 5;
         g.fill(left - 2, panelTop - 30, right + 2, bottom, 0xFF8F5CFF);
         g.fill(left, panelTop - 28, right, bottom - 2, 0xF5100D18);
         g.fill(left, panelTop - 28, right, panelTop - 25, 0xFFD0A8FF);
