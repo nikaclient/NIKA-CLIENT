@@ -36,13 +36,15 @@ public class NikaClient implements ClientModInitializer {
     private static boolean storageEspEnabled = true;
     private static final List<String> nearbyStorage = new ArrayList<>();
     private static int scanTicks;
-    private static boolean fpsBoostEnabled;\n    private static boolean noLagEnabled;
+    private static boolean fpsBoostEnabled;
+    private static boolean noLagEnabled;
     private static KeyMapping openMenuKey;
     private static KeyMapping fovIncreaseKey;
     private static KeyMapping fovDecreaseKey;
 
     @Override
-    public void onInitializeClient() {\n        loadConfig();
+    public void onInitializeClient() {
+        loadConfig();
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.voidclient.open_menu", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
