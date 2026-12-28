@@ -1,0 +1,10 @@
+{
+  "key.voidclient.open_menu": "Open VOID CLIENT Menu",
+  "key.voidclient.fov_increase": "Increase Custom FOV",
+  "key.voidclient.fov_decrease": "Decrease Custom FOV",
+  "key.voidclient.add_waypoint": "Save Waypoint",
+  "voidclient.hud.title": "VOID CLIENT",
+  "voidclient.hud.waypoint": "Waypoint",
+  "voidclient.hud.anchor_alert": "Respawn Anchor nearby",
+  "voidclient.menu.resource_packs": "Resource Packs"
+}
