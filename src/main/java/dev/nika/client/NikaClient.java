@@ -127,7 +127,7 @@ public class NikaClient implements ClientModInitializer {
             autoAnchorDefenceActive = true;
             for (int slot = 0; slot < 9; slot++) {
                 if (client.player.getInventory().getItem(slot).is(Items.GLOWSTONE)) {
-                    client.player.getInventory().selected = slot;
+                    client.player.getInventory().setSelectedSlot(slot);
                     break;
                 }
             }
