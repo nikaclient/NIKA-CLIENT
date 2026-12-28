@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleStatus;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,7 +41,6 @@ public class NikaClient implements ClientModInitializer {
     private static boolean savedPerformanceOptions;
     private static int oldRenderDistance, oldSimulationDistance;
     private static boolean oldEntityShadows;
-    private static ParticleStatus oldParticles;
     private static KeyMapping openMenuKey;
     private static KeyMapping fovIncreaseKey;
     private static KeyMapping fovDecreaseKey;
@@ -153,7 +151,6 @@ public class NikaClient implements ClientModInitializer {
             oldRenderDistance = client.options.renderDistance().get();
             oldSimulationDistance = client.options.simulationDistance().get();
             oldEntityShadows = client.options.entityShadows().get();
-            oldParticles = client.options.particles().get();
             savedPerformanceOptions = true;
         }
         if (fpsBoostEnabled || noLagEnabled) {
@@ -161,13 +158,11 @@ public class NikaClient implements ClientModInitializer {
             client.options.simulationDistance().set(Math.min(client.options.simulationDistance().get(), 5));
             if (fpsBoostEnabled) {
                 client.options.entityShadows().set(false);
-                client.options.particles().set(ParticleStatus.MINIMAL);
             }
         } else if (savedPerformanceOptions) {
             client.options.renderDistance().set(oldRenderDistance);
             client.options.simulationDistance().set(oldSimulationDistance);
             client.options.entityShadows().set(oldEntityShadows);
-            client.options.particles().set(oldParticles);
             savedPerformanceOptions = false;
         }
     }
