@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,6 +39,9 @@ public class NikaClient implements ClientModInitializer {
     private static boolean storageEspEnabled = true;
     private static final List<String> nearbyStorage = new ArrayList<>();
     private static int scanTicks;
+    private static int anchorScanTicks;
+    private static BlockPos nearbyThreatAnchor;
+    private static BlockPos lastAlertedAnchor;
     private static boolean fpsBoostEnabled;
     private static boolean noLagEnabled;
     private static boolean savedPerformanceOptions;
@@ -76,10 +80,47 @@ public class NikaClient implements ClientModInitializer {
                 scanTicks = 0;
                 scanNearbyStorage(client);
             }
+            if (++anchorScanTicks >= 2) {
+                anchorScanTicks = 0;
+                scanForThreatAnchor(client);
+            }
         });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("voidclient", "hud"),
             (graphics, deltaTracker) -> renderHud(graphics));
+    }
+
+    private static void scanForThreatAnchor(Minecraft client) {
+        nearbyThreatAnchor = null;
+        if (client.level == null || client.player == null || client.level.dimension() != Level.OVERWORLD) {
+            lastAlertedAnchor = null;
+            return;
+        }
+        BlockPos center = client.player.blockPosition();
+        int radius = 6;
+        double closest = Double.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -4; dy <= 4; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    if (!client.level.hasChunkAt(pos)) continue;
+                    if (!client.level.getBlockState(pos).is(Blocks.RESPAWN_ANCHOR)) continue;
+                    double distance = center.distSqr(pos);
+                    if (distance < closest) {
+                        closest = distance;
+                        nearbyThreatAnchor = pos.immutable();
+                    }
+                }
+            }
+        }
+        if (nearbyThreatAnchor != null && !nearbyThreatAnchor.equals(lastAlertedAnchor)) {
+            client.player.displayClientMessage(
+                Component.literal("§c[VOID] DANGER: Respawn Anchor nearby! Move away!"), true);
+            lastAlertedAnchor = nearbyThreatAnchor;
+        } else if (nearbyThreatAnchor == null) {
+            lastAlertedAnchor = null;
+        }
     }
 
     private static void scanNearbyStorage(Minecraft client) {
@@ -229,10 +270,11 @@ public class NikaClient implements ClientModInitializer {
             graphics.drawString(minecraft.font, "TOTEM ALERT: Offhand empty", 230, alertY, 0xFFFFC45C);
             alertY += 13;
         }
-        if (minecraft.level.dimension() == Level.OVERWORLD
-            && (minecraft.player.getMainHandItem().is(Items.RESPAWN_ANCHOR)
-                || minecraft.player.getOffhandItem().is(Items.RESPAWN_ANCHOR))) {
-            graphics.drawString(minecraft.font, "WARNING: Anchor unsafe here", 230, alertY, 0xFFFF6B6B);
+        if (nearbyThreatAnchor != null) {
+            graphics.drawString(minecraft.font, "AUTO SAFE ANCHOR: THREAT NEARBY", 230, alertY, 0xFFFF6B6B);
+            alertY += 13;
+            graphics.drawString(minecraft.font, "Anchor: " + nearbyThreatAnchor.getX() + " "
+                + nearbyThreatAnchor.getY() + " " + nearbyThreatAnchor.getZ(), 230, alertY, 0xFFFFC4C4);
             alertY += 13;
         }
         if (minecraft.player.fallDistance > 3.0f) {
