@@ -8,12 +8,18 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.BlockTags;
 import org.lwjgl.glfw.GLFW;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 public class NikaClient implements ClientModInitializer {
     private static boolean hudEnabled = true;
@@ -23,48 +29,68 @@ public class NikaClient implements ClientModInitializer {
     private static boolean clockEnabled = true;
     private static boolean minimapEnabled = true;
     private static boolean customFovEnabled = true;
+    private static boolean storageEspEnabled = true;
+    private static final List<String> nearbyStorage = new ArrayList<>();
+    private static int scanTicks;
     private static KeyMapping openMenuKey;
     private static KeyMapping fovIncreaseKey;
     private static KeyMapping fovDecreaseKey;
 
     @Override
     public void onInitializeClient() {
-        openMenuKey = KeyBindingHelper.registerKeyBinding(
-            new KeyMapping(
-                "key.voidclient.open_menu",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
-                KeyMapping.Category.MISC
-            )
-        );
-
+        openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.voidclient.open_menu", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
         fovIncreaseKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.voidclient.fov_increase", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_BRACKET, KeyMapping.Category.MISC));
+            "key.voidclient.fov_increase", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_RIGHT_BRACKET, KeyMapping.Category.MISC));
         fovDecreaseKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.voidclient.fov_decrease", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_BRACKET, KeyMapping.Category.MISC));
+            "key.voidclient.fov_decrease", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_LEFT_BRACKET, KeyMapping.Category.MISC));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (customFovEnabled && fovIncreaseKey.consumeClick()) {
-                int current = client.options.fov().get();
-                client.options.fov().set(Math.min(110, current + 5));
+                client.options.fov().set(Math.min(110, client.options.fov().get() + 5));
             }
             while (customFovEnabled && fovDecreaseKey.consumeClick()) {
-                int current = client.options.fov().get();
-                client.options.fov().set(Math.max(30, current - 5));
+                client.options.fov().set(Math.max(30, client.options.fov().get() - 5));
             }
             while (openMenuKey.consumeClick()) {
-                if (client.screen instanceof VoidMenuScreen) {
-                    client.setScreen(null);
-                } else if (client.screen == null) {
-                    client.setScreen(new VoidMenuScreen());
-                }
+                if (client.screen instanceof VoidMenuScreen) client.setScreen(null);
+                else if (client.screen == null) client.setScreen(new VoidMenuScreen());
+            }
+            if (storageEspEnabled && ++scanTicks >= 10) {
+                scanTicks = 0;
+                scanNearbyStorage(client);
             }
         });
 
-        HudElementRegistry.addLast(
-            Identifier.fromNamespaceAndPath("voidclient", "hud"),
-            (graphics, deltaTracker) -> renderHud(graphics)
-        );
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("voidclient", "hud"),
+            (graphics, deltaTracker) -> renderHud(graphics));
+    }
+
+    private static void scanNearbyStorage(Minecraft client) {
+        nearbyStorage.clear();
+        if (client.level == null || client.player == null) return;
+        BlockPos center = client.player.blockPosition();
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dy = -6; dy <= 6; dy++) {
+                for (int dz = -8; dz <= 8; dz++) {
+                    if (dx * dx + dy * dy + dz * dz > 64) continue;
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    BlockState state = client.level.getBlockState(pos);
+                    String type = null;
+                    if (state.is(Blocks.CHEST)) type = "Chest";
+                    else if (state.is(Blocks.TRAPPED_CHEST)) type = "Trapped Chest";
+                    else if (state.is(Blocks.ENDER_CHEST)) type = "Ender Chest";
+                    else if (state.is(Blocks.BARREL)) type = "Barrel";
+                    else if (state.is(BlockTags.SHULKER_BOXES)) type = "Shulker";
+                    if (type != null && nearbyStorage.size() < 12) {
+                        nearbyStorage.add(type + " " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+                    }
+                }
+            }
+        }
     }
 
     public static boolean isHudEnabled() { return hudEnabled; }
@@ -81,49 +107,45 @@ public class NikaClient implements ClientModInitializer {
     public static void toggleMinimap() { minimapEnabled = !minimapEnabled; }
     public static boolean isCustomFovEnabled() { return customFovEnabled; }
     public static void toggleCustomFov() { customFovEnabled = !customFovEnabled; }
+    public static boolean isStorageEspEnabled() { return storageEspEnabled; }
+    public static void toggleStorageEsp() { storageEspEnabled = !storageEspEnabled; }
 
     private static void renderHud(GuiGraphics graphics) {
         if (!hudEnabled) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return;
-
-        int x = 10;
-        int y = 10;
-        int purple = 0xFFD0A8FF;
-        int background = 0xCC160F22;
-        int white = 0xFFFFFFFF;
-        int line = 0;
-
-        graphics.fill(x, y, x + 174, y + 22 + enabledLineCount() * 17, background);
-        graphics.fill(x, y, x + 174, y + 2, purple);
+        int lines = enabledLineCount();
+        int storageLines = storageEspEnabled ? Math.min(nearbyStorage.size(), 6) + 1 : 0;
+        int x = 10, y = 10;
+        int purple = 0xFFD0A8FF, background = 0xCC160F22, white = 0xFFFFFFFF;
+        graphics.fill(x, y, x + 210, y + 22 + (lines + storageLines) * 15, background);
+        graphics.fill(x, y, x + 210, y + 2, purple);
         graphics.drawString(minecraft.font, "VOID CLIENT", x + 8, y + 8, purple);
         y += 24;
-
-        if (fpsEnabled) {
-            graphics.drawString(minecraft.font, "FPS: " + minecraft.getFps(), x + 8, y + line++ * 17, white);
-        }
-        if (coordinatesEnabled) {
-            graphics.drawString(minecraft.font,
-                "XYZ: " + (int) minecraft.player.getX() + " "
-                    + (int) minecraft.player.getY() + " " + (int) minecraft.player.getZ(),
-                x + 8, y + line++ * 17, white);
-        }
+        int line = 0;
+        if (fpsEnabled) graphics.drawString(minecraft.font, "FPS: " + minecraft.getFps(), x + 8, y + line++ * 15, white);
+        if (coordinatesEnabled) graphics.drawString(minecraft.font,
+            "XYZ: " + (int)minecraft.player.getX() + " " + (int)minecraft.player.getY() + " " + (int)minecraft.player.getZ(),
+            x + 8, y + line++ * 15, white);
         if (directionEnabled) {
             Direction facing = minecraft.player.getDirection();
-            graphics.drawString(minecraft.font, "Facing: " + facing.getName().toUpperCase(),
-                x + 8, y + line++ * 17, white);
+            graphics.drawString(minecraft.font, "Facing: " + facing.getName().toUpperCase(), x + 8, y + line++ * 15, white);
         }
-        if (clockEnabled) {
-            graphics.drawString(minecraft.font,
-                "Time: " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")),
-                x + 8, y + line++ * 17, white);
-        }
+        if (clockEnabled) graphics.drawString(minecraft.font,
+            "Time: " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")),
+            x + 8, y + line++ * 15, white);
         if (minimapEnabled) {
-            float yaw = minecraft.player.getYRot();
             String[] compass = {"S", "W", "N", "E"};
-            int sector = Math.floorMod(Math.round(yaw / 90f), 4);
-            String compassText = compass[sector] + "  |  " + compass[(sector + 1) % 4] + "  |  " + compass[(sector + 2) % 4];
-            graphics.drawString(minecraft.font, "Compass: " + compassText, x + 8, y + line * 17, purple);
+            int sector = Math.floorMod(Math.round(minecraft.player.getYRot() / 90f), 4);
+            graphics.drawString(minecraft.font, "Compass: " + compass[sector] + " | "
+                + compass[(sector + 1) % 4] + " | " + compass[(sector + 2) % 4],
+                x + 8, y + line++ * 15, purple);
+        }
+        if (storageEspEnabled) {
+            graphics.drawString(minecraft.font, "Storage ESP (8 blocks):", x + 8, y + line++ * 15, purple);
+            for (int i = 0; i < Math.min(nearbyStorage.size(), 6); i++) {
+                graphics.drawString(minecraft.font, nearbyStorage.get(i), x + 8, y + line++ * 15, white);
+            }
         }
     }
 
