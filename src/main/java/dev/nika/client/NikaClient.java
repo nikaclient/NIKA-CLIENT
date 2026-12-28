@@ -18,6 +18,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.tags.BlockTags;
 import org.lwjgl.glfw.GLFW;
 
@@ -51,6 +52,7 @@ public class NikaClient implements ClientModInitializer {
     private static boolean fpsBoostEnabled;
     private static boolean noLagEnabled;
     private static boolean autoTotemEnabled;
+    private static boolean crystalAssistEnabled = true;
     private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
     private static int oldRenderDistance, oldSimulationDistance;
@@ -171,6 +173,7 @@ public class NikaClient implements ClientModInitializer {
                 for (int dz = -8; dz <= 8; dz++) {
                     if (dx * dx + dy * dy + dz * dz > 64) continue;
                     BlockPos pos = center.offset(dx, dy, dz);
+                    if (!client.level.hasChunkAt(pos)) continue;
                     BlockState state = client.level.getBlockState(pos);
                     String type = null;
                     if (state.is(Blocks.CHEST)) type = "Chest";
@@ -179,7 +182,8 @@ public class NikaClient implements ClientModInitializer {
                     else if (state.is(Blocks.BARREL)) type = "Barrel";
                     else if (state.is(BlockTags.SHULKER_BOXES)) type = "Shulker";
                     if (type != null && nearbyStorage.size() < 12) {
-                        nearbyStorage.add(type + " " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+                        int distance = (int)Math.round(Math.sqrt(center.distSqr(pos)));
+                        nearbyStorage.add(type + "  " + distance + "m  " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
                     }
                 }
             }
@@ -200,6 +204,7 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("fpsBoost", Boolean.toString(fpsBoostEnabled));
             p.setProperty("noLag", Boolean.toString(noLagEnabled));
             p.setProperty("autoTotem", Boolean.toString(autoTotemEnabled));
+            p.setProperty("crystalAssist", Boolean.toString(crystalAssistEnabled));
             p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
@@ -222,6 +227,7 @@ public class NikaClient implements ClientModInitializer {
             fpsBoostEnabled = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
             noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
             autoTotemEnabled = Boolean.parseBoolean(p.getProperty("autoTotem", "false"));
+            crystalAssistEnabled = Boolean.parseBoolean(p.getProperty("crystalAssist", "true"));
             waypoints.clear();
             for (String entry : p.getProperty("waypoints", "").split(";")) {
                 if (entry.isBlank()) continue;
@@ -250,6 +256,19 @@ public class NikaClient implements ClientModInitializer {
     public static boolean isNoLagEnabled() { return noLagEnabled; }
     public static void toggleNoLag() { noLagEnabled = !noLagEnabled; saveConfig(); }
     public static boolean isAutoTotemEnabled() { return autoTotemEnabled; }
+    public static boolean isCrystalAssistEnabled() { return crystalAssistEnabled; }
+    public static void toggleCrystalAssist() { crystalAssistEnabled = !crystalAssistEnabled; saveConfig(); }
+
+    private static boolean isCrystalPlacementReady(Minecraft minecraft) {
+        if (minecraft == null || minecraft.player == null || minecraft.level == null) return false;
+        boolean hasCrystal = false;
+        for (int slot = 0; slot < 9; slot++) {
+            if (minecraft.player.getInventory().getItem(slot).is(Items.END_CRYSTAL)) { hasCrystal = true; break; }
+        }
+        if (!hasCrystal || !(minecraft.hitResult instanceof BlockHitResult hit)) return false;
+        BlockState target = minecraft.level.getBlockState(hit.getBlockPos());
+        return target.is(Blocks.OBSIDIAN) || target.is(Blocks.BEDROCK);
+    }
     public static void toggleAutoTotem() { autoTotemEnabled = !autoTotemEnabled; saveConfig(); }
 
     private static void equipTotemIfNeeded(Minecraft client) {
@@ -313,11 +332,15 @@ public class NikaClient implements ClientModInitializer {
         int lines = enabledLineCount();
         int storageLines = storageEspEnabled ? Math.min(nearbyStorage.size(), 6) + 1 : 0;
         int x = 10, y = 10;
-        int purple = 0xFFD0A8FF, background = 0xCC160F22, white = 0xFFFFFFFF;
-        graphics.fill(x, y, x + 210, y + 22 + (lines + storageLines) * 15, background);
-        graphics.fill(x, y, x + 210, y + 2, purple);
-        graphics.drawString(minecraft.font, "VOID CLIENT", x + 8, y + 8, purple);
-        y += 24;
+        int purple = 0xFFD0A8FF, background = 0xE5100D18, white = 0xFFF4EFFA;
+        int panelHeight = 28 + (lines + storageLines) * 15;
+        graphics.fill(x - 1, y - 1, x + 237, y + panelHeight + 1, 0xFF8F5CFF);
+        graphics.fill(x, y, x + 236, y + panelHeight, background);
+        graphics.fill(x, y, x + 236, y + 3, purple);
+        graphics.drawString(minecraft.font, "VOID CLIENT", x + 9, y + 8, purple);
+        graphics.drawString(minecraft.font, "LIVE HUD  /  1.21.11", x + 139, y + 8, 0xFFB7A9C9);
+        graphics.fill(x + 8, y + 21, x + 228, y + 22, 0x665F4A70);
+        y += 28;
         int line = 0;
         if (fpsEnabled) graphics.drawString(minecraft.font, "FPS: " + minecraft.getFps(), x + 8, y + line++ * 15, white);
         if (coordinatesEnabled) graphics.drawString(minecraft.font,
@@ -337,32 +360,37 @@ public class NikaClient implements ClientModInitializer {
                 + compass[(sector + 1) % 4] + " | " + compass[(sector + 2) % 4],
                 x + 8, y + line++ * 15, purple);
         }
+        if (crystalAssistEnabled) {
+            boolean ready = isCrystalPlacementReady(minecraft);
+            graphics.drawString(minecraft.font, "CRYSTAL ASSIST: " + (ready ? "READY" : "WAITING"),
+                x + 8, y + line++ * 15, ready ? 0xFF83E6B1 : 0xFFFFC45C);
+        }
         if (storageEspEnabled) {
-            graphics.drawString(minecraft.font, "Storage ESP (8 blocks):", x + 8, y + line++ * 15, purple);
+            graphics.drawString(minecraft.font, "NEARBY STORAGE  /  8m:", x + 8, y + line++ * 15, purple);
             for (int i = 0; i < Math.min(nearbyStorage.size(), 6); i++) {
                 graphics.drawString(minecraft.font, nearbyStorage.get(i), x + 8, y + line++ * 15, white);
             }
         }
-        if (minimapEnabled) renderMiniMap(graphics, minecraft, 230, 10);
+        if (minimapEnabled) renderMiniMap(graphics, minecraft, 260, 10);
         if (!waypoints.isEmpty()) {
             BlockPos target = waypoints.stream().min(java.util.Comparator.comparingDouble(pos -> minecraft.player.blockPosition().distSqr(pos))).orElse(waypoints.get(0));
             double distance = Math.sqrt(minecraft.player.blockPosition().distSqr(target));
-            graphics.drawString(minecraft.font, "WAYPOINT: " + (int) distance + "m  (" + target.getX() + ", " + target.getY() + ", " + target.getZ() + ")", 230, 98, 0xFFD0A8FF);
+            graphics.drawString(minecraft.font, "WAYPOINT: " + (int) distance + "m  (" + target.getX() + ", " + target.getY() + ", " + target.getZ() + ")", 260, 98, 0xFFD0A8FF);
         }
         int alertY = 112;
         if (!minecraft.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
-            graphics.drawString(minecraft.font, "TOTEM ALERT: Offhand empty", 230, alertY, 0xFFFFC45C);
+            graphics.drawString(minecraft.font, "TOTEM ALERT: Offhand empty", 260, alertY, 0xFFFFC45C);
             alertY += 13;
         }
         if (nearbyThreatAnchor != null) {
-            graphics.drawString(minecraft.font, "AUTO SAFE ANCHOR: THREAT NEARBY", 230, alertY, 0xFFFF6B6B);
+            graphics.drawString(minecraft.font, "AUTO SAFE ANCHOR: THREAT NEARBY", 260, alertY, 0xFFFF6B6B);
             alertY += 13;
             graphics.drawString(minecraft.font, "Anchor: " + nearbyThreatAnchor.getX() + " "
-                + nearbyThreatAnchor.getY() + " " + nearbyThreatAnchor.getZ(), 230, alertY, 0xFFFFC4C4);
+                + nearbyThreatAnchor.getY() + " " + nearbyThreatAnchor.getZ(), 260, alertY, 0xFFFFC4C4);
             alertY += 13;
         }
         if (minecraft.player.fallDistance > 3.0f) {
-            graphics.drawString(minecraft.font, "CLUTCH TIP: Check landing area", 230, alertY, 0xFFFFD65A);
+            graphics.drawString(minecraft.font, "CLUTCH TIP: Check landing area", 260, alertY, 0xFFFFD65A);
         }
     }
 
@@ -414,6 +442,7 @@ public class NikaClient implements ClientModInitializer {
         if (directionEnabled) count++;
         if (clockEnabled) count++;
         if (minimapEnabled) count++;
+        if (crystalAssistEnabled) count++;
         return count;
     }
 }
