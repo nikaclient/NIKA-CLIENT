@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleStatus;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,6 +67,7 @@ public class NikaClient implements ClientModInitializer {
                 if (client.screen instanceof VoidMenuScreen) client.setScreen(null);
                 else if (client.screen == null) client.setScreen(new VoidMenuScreen());
             }
+            applyPerformancePresets(client);
             if (storageEspEnabled && ++scanTicks >= 10) {
                 scanTicks = 0;
                 scanNearbyStorage(client);
@@ -111,6 +113,8 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("compass", Boolean.toString(minimapEnabled));
             p.setProperty("customFov", Boolean.toString(customFovEnabled));
             p.setProperty("storageEsp", Boolean.toString(storageEspEnabled));
+            p.setProperty("fpsBoost", Boolean.toString(fpsBoostEnabled));
+            p.setProperty("noLag", Boolean.toString(noLagEnabled));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
         } catch (Exception ignored) { }
@@ -129,7 +133,39 @@ public class NikaClient implements ClientModInitializer {
             minimapEnabled = Boolean.parseBoolean(p.getProperty("compass", "true"));
             customFovEnabled = Boolean.parseBoolean(p.getProperty("customFov", "true"));
             storageEspEnabled = Boolean.parseBoolean(p.getProperty("storageEsp", "true"));
+            fpsBoostEnabled = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
+            noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
         } catch (Exception ignored) { }
+    }
+
+    public static boolean isFpsBoostEnabled() { return fpsBoostEnabled; }
+    public static void toggleFpsBoost() { fpsBoostEnabled = !fpsBoostEnabled; saveConfig(); }
+    public static boolean isNoLagEnabled() { return noLagEnabled; }
+    public static void toggleNoLag() { noLagEnabled = !noLagEnabled; saveConfig(); }
+
+    private static void applyPerformancePresets(Minecraft client) {
+        if (client == null) return;
+        if ((fpsBoostEnabled || noLagEnabled) && !savedPerformanceOptions) {
+            oldRenderDistance = client.options.renderDistance().get();
+            oldSimulationDistance = client.options.simulationDistance().get();
+            oldEntityShadows = client.options.entityShadows().get();
+            oldParticles = client.options.particles().get();
+            savedPerformanceOptions = true;
+        }
+        if (fpsBoostEnabled || noLagEnabled) {
+            client.options.renderDistance().set(Math.min(client.options.renderDistance().get(), noLagEnabled ? 6 : 8));
+            client.options.simulationDistance().set(Math.min(client.options.simulationDistance().get(), 5));
+            if (fpsBoostEnabled) {
+                client.options.entityShadows().set(false);
+                client.options.particles().set(ParticleStatus.MINIMAL);
+            }
+        } else if (savedPerformanceOptions) {
+            client.options.renderDistance().set(oldRenderDistance);
+            client.options.simulationDistance().set(oldSimulationDistance);
+            client.options.entityShadows().set(oldEntityShadows);
+            client.options.particles().set(oldParticles);
+            savedPerformanceOptions = false;
+        }
     }
 
     public static boolean isHudEnabled() { return hudEnabled; }
