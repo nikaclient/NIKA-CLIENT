@@ -2,6 +2,7 @@ package dev.nika.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -20,6 +21,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class NikaClient implements ClientModInitializer {
     private static boolean hudEnabled = true;
@@ -32,12 +36,13 @@ public class NikaClient implements ClientModInitializer {
     private static boolean storageEspEnabled = true;
     private static final List<String> nearbyStorage = new ArrayList<>();
     private static int scanTicks;
+    private static boolean fpsBoostEnabled;\n    private static boolean noLagEnabled;
     private static KeyMapping openMenuKey;
     private static KeyMapping fovIncreaseKey;
     private static KeyMapping fovDecreaseKey;
 
     @Override
-    public void onInitializeClient() {
+    public void onInitializeClient() {\n        loadConfig();
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.voidclient.open_menu", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
@@ -93,22 +98,62 @@ public class NikaClient implements ClientModInitializer {
         }
     }
 
+    public static boolean isFpsBoostEnabled() { return fpsBoostEnabled; }
+    public static void toggleFpsBoost() { fpsBoostEnabled = !fpsBoostEnabled; saveConfig(); }
+    public static boolean isNoLagEnabled() { return noLagEnabled; }
+    public static void toggleNoLag() { noLagEnabled = !noLagEnabled; saveConfig(); }
+    public static void saveConfig() {
+        try {
+            Properties p = new Properties();
+            p.setProperty("hud", Boolean.toString(hudEnabled));
+            p.setProperty("fps", Boolean.toString(fpsEnabled));
+            p.setProperty("coordinates", Boolean.toString(coordinatesEnabled));
+            p.setProperty("direction", Boolean.toString(directionEnabled));
+            p.setProperty("clock", Boolean.toString(clockEnabled));
+            p.setProperty("compass", Boolean.toString(minimapEnabled));
+            p.setProperty("customFov", Boolean.toString(customFovEnabled));
+            p.setProperty("storageEsp", Boolean.toString(storageEspEnabled));
+            p.setProperty("fpsBoost", Boolean.toString(fpsBoostEnabled));
+            p.setProperty("noLag", Boolean.toString(noLagEnabled));
+            Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
+            try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
+        } catch (Exception ignored) { }
+    }
+    private static void loadConfig() {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
+        if (!Files.exists(file)) return;
+        try (var in = Files.newInputStream(file)) {
+            Properties p = new Properties();
+            p.load(in);
+            hudEnabled = Boolean.parseBoolean(p.getProperty("hud", "true"));
+            fpsEnabled = Boolean.parseBoolean(p.getProperty("fps", "true"));
+            coordinatesEnabled = Boolean.parseBoolean(p.getProperty("coordinates", "true"));
+            directionEnabled = Boolean.parseBoolean(p.getProperty("direction", "true"));
+            clockEnabled = Boolean.parseBoolean(p.getProperty("clock", "true"));
+            minimapEnabled = Boolean.parseBoolean(p.getProperty("compass", "true"));
+            customFovEnabled = Boolean.parseBoolean(p.getProperty("customFov", "true"));
+            storageEspEnabled = Boolean.parseBoolean(p.getProperty("storageEsp", "true"));
+            fpsBoostEnabled = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
+            noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
+        } catch (Exception ignored) { }
+    }
+
     public static boolean isHudEnabled() { return hudEnabled; }
-    public static void toggleHud() { hudEnabled = !hudEnabled; }
+    public static void toggleHud() { hudEnabled = !hudEnabled; saveConfig(); }
     public static boolean isFpsEnabled() { return fpsEnabled; }
-    public static void toggleFps() { fpsEnabled = !fpsEnabled; }
+    public static void toggleFps() { fpsEnabled = !fpsEnabled; saveConfig(); }
     public static boolean isCoordinatesEnabled() { return coordinatesEnabled; }
-    public static void toggleCoordinates() { coordinatesEnabled = !coordinatesEnabled; }
+    public static void toggleCoordinates() { coordinatesEnabled = !coordinatesEnabled; saveConfig(); }
     public static boolean isDirectionEnabled() { return directionEnabled; }
-    public static void toggleDirection() { directionEnabled = !directionEnabled; }
+    public static void toggleDirection() { directionEnabled = !directionEnabled; saveConfig(); }
     public static boolean isClockEnabled() { return clockEnabled; }
-    public static void toggleClock() { clockEnabled = !clockEnabled; }
+    public static void toggleClock() { clockEnabled = !clockEnabled; saveConfig(); }
     public static boolean isMinimapEnabled() { return minimapEnabled; }
-    public static void toggleMinimap() { minimapEnabled = !minimapEnabled; }
+    public static void toggleMinimap() { minimapEnabled = !minimapEnabled; saveConfig(); }
     public static boolean isCustomFovEnabled() { return customFovEnabled; }
-    public static void toggleCustomFov() { customFovEnabled = !customFovEnabled; }
+    public static void toggleCustomFov() { customFovEnabled = !customFovEnabled; saveConfig(); }
     public static boolean isStorageEspEnabled() { return storageEspEnabled; }
-    public static void toggleStorageEsp() { storageEspEnabled = !storageEspEnabled; }
+    public static void toggleStorageEsp() { storageEspEnabled = !storageEspEnabled; saveConfig(); }
 
     private static void renderHud(GuiGraphics graphics) {
         if (!hudEnabled) return;
