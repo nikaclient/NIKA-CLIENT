@@ -25,12 +25,12 @@ public final class VoidMenuScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Save Config"), b -> {
             NikaClient.saveConfig();
             b.setMessage(Component.literal("Config Saved"));
-        }).bounds(cx - w / 2, top + gap * 8, w, h).build());
+        }).bounds(cx - w / 2, top + gap * 10, w, h).build());
         this.addRenderableWidget(Button.builder(Component.literal("Installed Mods"), b ->
             this.minecraft.setScreen(new InstalledModsScreen(this)))
-            .bounds(cx - w / 2, top + gap * 9, w, h).build());
+            .bounds(cx - w / 2, top + gap * 11, w, h).build());
         this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
-            .bounds(cx - w / 2, top + gap * 10, w, h).build());
+            .bounds(cx - w / 2, top + gap * 12, w, h).build());
     }
 
     private void addToggle(int cx, int y, int w, int h, String label, boolean enabled, Runnable toggle) {
