@@ -60,6 +60,9 @@ public class NikaClient implements ClientModInitializer {
     private static final long sessionStartMillis = System.currentTimeMillis();
     private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
+    private static int fpsRenderDistance = 8;
+    private static int fpsSimulationDistance = 5;
+    private static boolean fpsDisableEntityShadows = true;
     private static int oldRenderDistance, oldSimulationDistance;
     private static boolean oldEntityShadows;
     private static KeyMapping openMenuKey;
@@ -148,6 +151,9 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("storageEsp", Boolean.toString(storageEspEnabled));
             p.setProperty("fpsBoost", Boolean.toString(fpsBoostEnabled));
             p.setProperty("noLag", Boolean.toString(noLagEnabled));
+            p.setProperty("fpsRenderDistance", Integer.toString(fpsRenderDistance));
+            p.setProperty("fpsSimulationDistance", Integer.toString(fpsSimulationDistance));
+            p.setProperty("fpsDisableEntityShadows", Boolean.toString(fpsDisableEntityShadows));
             p.setProperty("autoTotem", Boolean.toString(autoTotemEnabled));
             p.setProperty("crystalAssist", Boolean.toString(crystalAssistEnabled));
             p.setProperty("fastAnchor", Boolean.toString(fastAnchorEnabled));
@@ -179,6 +185,9 @@ public class NikaClient implements ClientModInitializer {
             storageEspEnabled = Boolean.parseBoolean(p.getProperty("storageEsp", "true"));
             fpsBoostEnabled = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
             noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
+            try { fpsRenderDistance = Math.max(4, Math.min(16, Integer.parseInt(p.getProperty("fpsRenderDistance", "8")))); } catch (NumberFormatException ignored) { fpsRenderDistance = 8; }
+            try { fpsSimulationDistance = Math.max(2, Math.min(8, Integer.parseInt(p.getProperty("fpsSimulationDistance", "5")))); } catch (NumberFormatException ignored) { fpsSimulationDistance = 5; }
+            fpsDisableEntityShadows = Boolean.parseBoolean(p.getProperty("fpsDisableEntityShadows", "true"));
             autoTotemEnabled = Boolean.parseBoolean(p.getProperty("autoTotem", "false"));
             crystalAssistEnabled = Boolean.parseBoolean(p.getProperty("crystalAssist", "true"));
             fastAnchorEnabled = Boolean.parseBoolean(p.getProperty("fastAnchor", "false"));
@@ -219,6 +228,12 @@ public class NikaClient implements ClientModInitializer {
 
     public static boolean isFpsBoostEnabled() { return fpsBoostEnabled; }
     public static void toggleFpsBoost() { fpsBoostEnabled = !fpsBoostEnabled; saveConfig(); }
+    public static int getFpsRenderDistance() { return fpsRenderDistance; }
+    public static void cycleFpsRenderDistance() { fpsRenderDistance = fpsRenderDistance >= 16 ? 4 : fpsRenderDistance + 2; saveConfig(); }
+    public static int getFpsSimulationDistance() { return fpsSimulationDistance; }
+    public static void cycleFpsSimulationDistance() { fpsSimulationDistance = fpsSimulationDistance >= 8 ? 2 : fpsSimulationDistance + 1; saveConfig(); }
+    public static boolean isFpsDisableEntityShadows() { return fpsDisableEntityShadows; }
+    public static void toggleFpsDisableEntityShadows() { fpsDisableEntityShadows = !fpsDisableEntityShadows; saveConfig(); }
     public static boolean isNoLagEnabled() { return noLagEnabled; }
     public static void toggleNoLag() { noLagEnabled = !noLagEnabled; saveConfig(); }
     public static boolean isAutoTotemEnabled() { return autoTotemEnabled; }
@@ -292,11 +307,13 @@ public class NikaClient implements ClientModInitializer {
             savedPerformanceOptions = true;
         }
         if (fpsBoostEnabled || noLagEnabled) {
-            client.options.renderDistance().set(Math.min(client.options.renderDistance().get(), noLagEnabled ? 6 : 8));
-            client.options.simulationDistance().set(Math.min(client.options.simulationDistance().get(), 5));
-            if (fpsBoostEnabled) {
-                client.options.entityShadows().set(false);
-            }
+            int renderCap = fpsBoostEnabled ? fpsRenderDistance : 16;
+            if (noLagEnabled) renderCap = Math.min(renderCap, 6);
+            int simulationCap = fpsBoostEnabled ? fpsSimulationDistance : 8;
+            if (noLagEnabled) simulationCap = Math.min(simulationCap, 5);
+            client.options.renderDistance().set(Math.min(client.options.renderDistance().get(), renderCap));
+            client.options.simulationDistance().set(Math.min(client.options.simulationDistance().get(), simulationCap));
+            if (fpsBoostEnabled && fpsDisableEntityShadows) client.options.entityShadows().set(false);
         } else if (savedPerformanceOptions) {
             client.options.renderDistance().set(oldRenderDistance);
             client.options.simulationDistance().set(oldSimulationDistance);
