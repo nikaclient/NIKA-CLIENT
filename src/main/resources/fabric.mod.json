@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "voidclient",
-  "version": "1.0.0",
+  "version": "0.19.2",
   "name": "VOID CLIENT",
   "description": "A black and purple client-side HUD and utility menu for Minecraft.",
   "authors": ["VOID CLIENT"],
