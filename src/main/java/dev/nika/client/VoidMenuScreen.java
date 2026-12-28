@@ -23,10 +23,12 @@ public final class VoidMenuScreen extends Screen {
         addToggle(centerX, top + gap * 2, width, height, "Coordinates", NikaClient.isCoordinatesEnabled(), NikaClient::toggleCoordinates);
         addToggle(centerX, top + gap * 3, width, height, "Direction", NikaClient.isDirectionEnabled(), NikaClient::toggleDirection);
         addToggle(centerX, top + gap * 4, width, height, "Clock", NikaClient.isClockEnabled(), NikaClient::toggleClock);
+        addToggle(centerX, top + gap * 5, width, height, "Compass Minimap", NikaClient.isMinimapEnabled(), NikaClient::toggleMinimap);
+        addToggle(centerX, top + gap * 6, width, height, "Custom FOV", NikaClient.isCustomFovEnabled(), NikaClient::toggleCustomFov);
 
         this.addRenderableWidget(
             Button.builder(Component.literal("Close"), button -> this.onClose())
-                .bounds(centerX - width / 2, top + gap * 5, width, height).build()
+                .bounds(centerX - width / 2, top + gap * 7, width, height).build()
         );
     }
 
@@ -50,6 +52,8 @@ public final class VoidMenuScreen extends Screen {
             case "Coordinates" -> NikaClient.isCoordinatesEnabled();
             case "Direction" -> NikaClient.isDirectionEnabled();
             case "Clock" -> NikaClient.isClockEnabled();
+            case "Compass Minimap" -> NikaClient.isMinimapEnabled();
+            case "Custom FOV" -> NikaClient.isCustomFovEnabled();
             default -> false;
         };
     }
@@ -59,7 +63,7 @@ public final class VoidMenuScreen extends Screen {
         this.renderBackground(graphics, mouseX, mouseY, delta);
         int centerX = this.width / 2;
         graphics.drawCenteredString(this.font, "VOID CLIENT", centerX, Math.max(12, this.height / 2 - 112), 0xFFD0A8FF);
-        graphics.drawCenteredString(this.font, "Fabric 1.21.11 | Client HUD modules", centerX, Math.max(26, this.height / 2 - 96), 0xFFB9A6CC);
+        graphics.drawCenteredString(this.font, "Fabric 1.21.11 | Client modules", centerX, Math.max(26, this.height / 2 - 96), 0xFFB9A6CC);
         super.render(graphics, mouseX, mouseY, delta);
     }
 
