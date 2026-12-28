@@ -1,0 +1,10 @@
+{
+  "key.voidclient.open_menu": "باز کردن منوی VOID CLIENT",
+  "key.voidclient.fov_increase": "افزایش میدان دید",
+  "key.voidclient.fov_decrease": "کاهش میدان دید",
+  "key.voidclient.add_waypoint": "ذخیره نقطه روی نقشه",
+  "voidclient.hud.title": "VOID CLIENT",
+  "voidclient.hud.waypoint": "نقطه مسیر",
+  "voidclient.hud.anchor_alert": "انکر در نزدیکی شماست",
+  "voidclient.menu.resource_packs": "بسته‌های منابع"
+}
