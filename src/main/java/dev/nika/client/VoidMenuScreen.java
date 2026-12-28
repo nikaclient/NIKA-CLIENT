@@ -86,10 +86,13 @@ public final class VoidMenuScreen extends Screen {
         }
 
         if (!settingsOpen && category.equals("VISUALS")) {
+            int thirdW = (mainW - 32) / 3;
             addRenderableWidget(Button.builder(Component.literal("INSTALLED MODS"), b -> minecraft.setScreen(new InstalledModsScreen(this)))
-                .bounds(mainX+12,top+panelH-38,mainW/2-18,22).build());
-            addRenderableWidget(Button.builder(Component.literal("ADD WAYPOINT (M)"), b -> NikaClient.addWaypoint(minecraft))
-                .bounds(mainX+mainW/2+4,top+panelH-38,mainW/2-18,22).build());
+                .bounds(mainX+12,top+panelH-38,thirdW,22).build());
+            addRenderableWidget(Button.builder(Component.literal("ADD WAYPOINT"), b -> NikaClient.addWaypoint(minecraft))
+                .bounds(mainX+16+thirdW,top+panelH-38,thirdW,22).build());
+            addRenderableWidget(Button.builder(Component.literal("IPN STATUS"), b -> minecraft.setScreen(new InventoryProfilesNextScreen(this)))
+                .bounds(mainX+20+thirdW*2,top+panelH-38,thirdW,22).build());
         }
         if (!settingsOpen && category.equals("PERFORMANCE")) {
             addRenderableWidget(Button.builder(Component.literal("RESOURCE PACKS"), b -> {
