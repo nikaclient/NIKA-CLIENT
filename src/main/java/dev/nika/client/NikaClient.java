@@ -57,6 +57,7 @@ public class NikaClient implements ClientModInitializer {
     private static boolean armorStatusEnabled = true;
     private static final Map<String, Boolean> moduleHudStatus = new HashMap<>();
     private static final Map<String, Integer> moduleHudDetail = new HashMap<>();
+    private static final Map<String, Integer> moduleHudDetail = new HashMap<>();
     private static final long sessionStartMillis = System.currentTimeMillis();
     private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
@@ -158,6 +159,7 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("armorStatus", Boolean.toString(armorStatusEnabled));
             for (var entry : moduleHudStatus.entrySet()) p.setProperty("moduleHud." + entry.getKey(), Boolean.toString(entry.getValue()));
             for (var entry : moduleHudDetail.entrySet()) p.setProperty("moduleDetail." + entry.getKey(), Integer.toString(entry.getValue()));
+            for (var entry : moduleHudDetail.entrySet()) p.setProperty("moduleDetail." + entry.getKey(), Integer.toString(entry.getValue()));
             p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
@@ -189,6 +191,7 @@ public class NikaClient implements ClientModInitializer {
             armorStatusEnabled = Boolean.parseBoolean(p.getProperty("armorStatus", "true"));
             moduleHudStatus.clear();
             for (String key : new String[]{"crystalAssist","fastAnchor","fastCrystal","spearBoost","spearSwap","fpsBoost","noLag","autoTotem","sessionTimer","armorStatus","storageEsp","customFov","minimap","fps","coordinates","direction","clock"}) moduleHudStatus.put(key, Boolean.parseBoolean(p.getProperty("moduleHud." + key, "true")));
+            moduleHudDetail.put(key, Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("moduleDetail." + key, "1")))));
             moduleHudDetail.put(key, Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("moduleDetail." + key, "1")))));
             waypoints.clear();
             for (String entry : p.getProperty("waypoints", "").split(";")) {
@@ -226,6 +229,9 @@ public class NikaClient implements ClientModInitializer {
     public static void toggleFastCrystal() { fastCrystalEnabled = !fastCrystalEnabled; saveConfig(); }
     public static boolean isModuleHudStatus(String key) { return moduleHudStatus.getOrDefault(key, true); }
     public static void toggleModuleHudStatus(String key) { moduleHudStatus.put(key, !isModuleHudStatus(key)); saveConfig(); }
+    public static int getModuleHudDetail(String key) { return moduleHudDetail.getOrDefault(key, 1); }
+    public static void cycleModuleHudDetail(String key) { moduleHudDetail.put(key, (getModuleHudDetail(key) + 1) % 3); saveConfig(); }
+    public static String getModuleHudDetailName(String key) { return switch (getModuleHudDetail(key)) { case 0 -> "COMPACT"; case 2 -> "DETAILED"; default -> "NORMAL"; }; }
     public static int getModuleHudDetail(String key) { return moduleHudDetail.getOrDefault(key, 1); }
     public static void cycleModuleHudDetail(String key) { moduleHudDetail.put(key, (getModuleHudDetail(key) + 1) % 3); saveConfig(); }
     public static String getModuleHudDetailName(String key) { return switch (getModuleHudDetail(key)) { case 0 -> "COMPACT"; case 2 -> "DETAILED"; default -> "NORMAL"; }; }
