@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.tags.BlockTags;
 import org.lwjgl.glfw.GLFW;
 
@@ -49,6 +50,8 @@ public class NikaClient implements ClientModInitializer {
     private static KeyMapping addWaypointKey;
     private static boolean fpsBoostEnabled;
     private static boolean noLagEnabled;
+    private static boolean autoTotemEnabled;
+    private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
     private static int oldRenderDistance, oldSimulationDistance;
     private static boolean oldEntityShadows;
@@ -85,6 +88,10 @@ public class NikaClient implements ClientModInitializer {
                 else if (client.screen == null) client.setScreen(new VoidMenuScreen());
             }
             applyPerformancePresets(client);
+            if (autoTotemEnabled && ++autoTotemTicks >= 5) {
+                autoTotemTicks = 0;
+                equipTotemIfNeeded(client);
+            }
             if (storageEspEnabled && ++scanTicks >= 10) {
                 scanTicks = 0;
                 scanNearbyStorage(client);
@@ -192,6 +199,7 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("storageEsp", Boolean.toString(storageEspEnabled));
             p.setProperty("fpsBoost", Boolean.toString(fpsBoostEnabled));
             p.setProperty("noLag", Boolean.toString(noLagEnabled));
+            p.setProperty("autoTotem", Boolean.toString(autoTotemEnabled));
             p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
@@ -213,6 +221,7 @@ public class NikaClient implements ClientModInitializer {
             storageEspEnabled = Boolean.parseBoolean(p.getProperty("storageEsp", "true"));
             fpsBoostEnabled = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
             noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
+            autoTotemEnabled = Boolean.parseBoolean(p.getProperty("autoTotem", "false"));
             waypoints.clear();
             for (String entry : p.getProperty("waypoints", "").split(";")) {
                 if (entry.isBlank()) continue;
@@ -240,6 +249,23 @@ public class NikaClient implements ClientModInitializer {
     public static void toggleFpsBoost() { fpsBoostEnabled = !fpsBoostEnabled; saveConfig(); }
     public static boolean isNoLagEnabled() { return noLagEnabled; }
     public static void toggleNoLag() { noLagEnabled = !noLagEnabled; saveConfig(); }
+    public static boolean isAutoTotemEnabled() { return autoTotemEnabled; }
+    public static void toggleAutoTotem() { autoTotemEnabled = !autoTotemEnabled; saveConfig(); }
+
+    private static void equipTotemIfNeeded(Minecraft client) {
+        if (client == null || client.player == null || client.gameMode == null) return;
+        if (!client.player.getOffhandItem().isEmpty()) return;
+        var inventory = client.player.getInventory();
+        for (int inventorySlot = 0; inventorySlot < 36; inventorySlot++) {
+            if (!inventory.getItem(inventorySlot).is(Items.TOTEM_OF_UNDYING)) continue;
+            int menuSlot = inventorySlot < 9 ? 36 + inventorySlot : inventorySlot;
+            client.gameMode.handleInventoryMouseClick(
+                client.player.containerMenu.containerId, menuSlot, 40, ClickType.SWAP, client.player);
+            client.player.displayClientMessage(
+                Component.literal("§d[VOID] Totem moved to offhand"), true);
+            return;
+        }
+    }
 
     private static void applyPerformancePresets(Minecraft client) {
         if (client == null) return;
