@@ -1,13 +1,16 @@
-name: Build NIKA CLIENT
+name: Build VOID CLIENT
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,6 +32,7 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NIKA-CLIENT
-          path: build/libs/*.jar
+          name: VOID-CLIENT
+          path: build/libs/void-client-*.jar
           if-no-files-found: error
+          retention-days: 14
