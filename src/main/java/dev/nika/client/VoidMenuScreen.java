@@ -83,6 +83,17 @@ public final class VoidMenuScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("HUD DETAIL  "+NikaClient.getModuleHudDetailName(m.key)+"  CYCLE"), b -> {
                 NikaClient.cycleModuleHudDetail(m.key); rebuild();
             }).bounds(mainX+14,top+164,mainW-28,25).build());
+            if (m.key.equals("fpsBoost")) {
+                addRenderableWidget(Button.builder(Component.literal("RENDER DISTANCE CAP  "+NikaClient.getFpsRenderDistance()+"  CYCLE"), b -> {
+                    NikaClient.cycleFpsRenderDistance(); rebuild();
+                }).bounds(mainX+14,top+202,mainW-28,23).build());
+                addRenderableWidget(Button.builder(Component.literal("SIMULATION DISTANCE CAP  "+NikaClient.getFpsSimulationDistance()+"  CYCLE"), b -> {
+                    NikaClient.cycleFpsSimulationDistance(); rebuild();
+                }).bounds(mainX+14,top+232,mainW-28,23).build());
+                addRenderableWidget(Button.builder(Component.literal("DISABLE ENTITY SHADOWS  "+(NikaClient.isFpsDisableEntityShadows()?"ON":"OFF")), b -> {
+                    NikaClient.toggleFpsDisableEntityShadows(); rebuild();
+                }).bounds(mainX+14,top+262,mainW-28,23).build());
+            }
         }
 
         if (!settingsOpen && category.equals("VISUALS")) {
