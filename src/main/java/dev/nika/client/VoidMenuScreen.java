@@ -4,14 +4,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.Util;
+import net.fabricmc.loader.api.FabricLoader;
 
 public final class VoidMenuScreen extends Screen {
     public VoidMenuScreen() { super(Component.literal("VOID CLIENT")); }
 
     @Override
     protected void init() {
-        int cx = this.width / 2, top = Math.max(20, this.height / 2 - 142);
-        int w = 220, h = 20, gap = 22;
+        int cx = this.width / 2, top = Math.max(14, this.height / 2 - 150);
+        int w = 220, h = 20, gap = 20;
         addToggle(cx, top, w, h, "HUD", NikaClient.isHudEnabled(), NikaClient::toggleHud);
         addToggle(cx, top + gap, w, h, "FPS Counter", NikaClient.isFpsEnabled(), NikaClient::toggleFps);
         addToggle(cx, top + gap * 2, w, h, "Coordinates", NikaClient.isCoordinatesEnabled(), NikaClient::toggleCoordinates);
@@ -32,8 +34,15 @@ public final class VoidMenuScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Add Waypoint (M)"), b ->
             NikaClient.addWaypoint(this.minecraft))
             .bounds(cx - w / 2, top + gap * 12, w, h).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Open Resource Packs Folder"), b -> {
+            try {
+                var folder = FabricLoader.getInstance().getGameDir().resolve("resourcepacks");
+                try { java.nio.file.Files.createDirectories(folder); } catch (Exception ignored) { }
+                Util.getPlatform().openFile(folder.toFile());
+            } catch (Exception ignored) { }
+        }).bounds(cx - w / 2, top + gap * 13, w, h).build());
         this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
-            .bounds(cx - w / 2, top + gap * 13, w, h).build());
+            .bounds(cx - w / 2, top + gap * 14, w, h).build());
     }
 
     private void addToggle(int cx, int y, int w, int h, String label, boolean enabled, Runnable toggle) {
