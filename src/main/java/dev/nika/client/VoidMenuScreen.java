@@ -10,7 +10,7 @@ public final class VoidMenuScreen extends Screen {
 
     @Override
     protected void init() {
-        int cx = this.width / 2, top = Math.max(20, this.height / 2 - 118);
+        int cx = this.width / 2, top = Math.max(20, this.height / 2 - 142);
         int w = 220, h = 20, gap = 22;
         addToggle(cx, top, w, h, "HUD", NikaClient.isHudEnabled(), NikaClient::toggleHud);
         addToggle(cx, top + gap, w, h, "FPS Counter", NikaClient.isFpsEnabled(), NikaClient::toggleFps);
@@ -20,6 +20,8 @@ public final class VoidMenuScreen extends Screen {
         addToggle(cx, top + gap * 5, w, h, "Compass", NikaClient.isMinimapEnabled(), NikaClient::toggleMinimap);
         addToggle(cx, top + gap * 6, w, h, "Custom FOV", NikaClient.isCustomFovEnabled(), NikaClient::toggleCustomFov);
         addToggle(cx, top + gap * 7, w, h, "Storage ESP", NikaClient.isStorageEspEnabled(), NikaClient::toggleStorageEsp);
+        addToggle(cx, top + gap * 8, w, h, "FPS Boost", NikaClient.isFpsBoostEnabled(), NikaClient::toggleFpsBoost);
+        addToggle(cx, top + gap * 9, w, h, "No Lag Preset", NikaClient.isNoLagEnabled(), NikaClient::toggleNoLag);
         this.addRenderableWidget(Button.builder(Component.literal("Save Config"), b -> {
             NikaClient.saveConfig();
             b.setMessage(Component.literal("Config Saved"));
@@ -48,6 +50,8 @@ public final class VoidMenuScreen extends Screen {
             case "Compass" -> NikaClient.isMinimapEnabled();
             case "Custom FOV" -> NikaClient.isCustomFovEnabled();
             case "Storage ESP" -> NikaClient.isStorageEspEnabled();
+            case "FPS Boost" -> NikaClient.isFpsBoostEnabled();
+            case "No Lag Preset" -> NikaClient.isNoLagEnabled();
             default -> false;
         };
     }
