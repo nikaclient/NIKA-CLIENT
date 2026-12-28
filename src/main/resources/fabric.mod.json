@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "nika",
+  "id": "voidclient",
   "version": "1.0.0",
-  "name": "NIKA CLIENT",
-  "description": "A dark purple Minecraft client-side HUD mod.",
-  "authors": ["NIKA"],
+  "name": "VOID CLIENT",
+  "description": "A black and purple client-side HUD and utility menu for Minecraft.",
+  "authors": ["VOID CLIENT"],
   "environment": "client",
   "entrypoints": {
     "client": [
