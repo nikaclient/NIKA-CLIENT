@@ -28,8 +28,13 @@ public final class VoidMenuScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Installed Mods"), b ->
             this.minecraft.setScreen(new InstalledModsScreen(this)))
             .bounds(cx - w / 2, top + gap * 9, w, h).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
+        this.addRenderableWidget(Button.builder(Component.literal("Resource Pack Manager"), b ->
+            this.minecraft.setScreen(new PackSelectionScreen(this.minecraft.getResourcePackRepository(),
+                this.minecraft::setScreen, this.minecraft.getResourcePackDirectory(),
+                Component.translatable("pack.title"))))
             .bounds(cx - w / 2, top + gap * 10, w, h).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
+            .bounds(cx - w / 2, top + gap * 11, w, h).build());
     }
 
     private void addToggle(int cx, int y, int w, int h, String label, boolean enabled, Runnable toggle) {
