@@ -32,8 +32,10 @@ public final class VoidMenuScreen extends Screen {
         addToggle(right, panelTop + row * 5, w, h, "Crystal Assist", NikaClient.isCrystalAssistEnabled(), NikaClient::toggleCrystalAssist);
         addToggle(left, panelTop + row * 6, w, h, "Fast Anchor", NikaClient.isFastAnchorEnabled(), NikaClient::toggleFastAnchor);
         addToggle(right, panelTop + row * 6, w, h, "Fast Crystal", NikaClient.isFastCrystalEnabled(), NikaClient::toggleFastCrystal);
+        addToggle(left, panelTop + row * 7, w, h, "Spear Boost Assist", NikaClient.isSpearBoostEnabled(), NikaClient::toggleSpearBoost);
+        addToggle(right, panelTop + row * 7, w, h, "Spear Swap Assist", NikaClient.isSpearSwapEnabled(), NikaClient::toggleSpearSwap);
 
-        int actionsY = panelTop + row * 7 + 8;
+        int actionsY = panelTop + row * 8 + 8;
         this.addRenderableWidget(Button.builder(Component.literal("Installed Mods"), b ->
             this.minecraft.setScreen(new InstalledModsScreen(this)))
             .bounds(left, actionsY, w, h).build());
@@ -78,6 +80,8 @@ public final class VoidMenuScreen extends Screen {
             case "Crystal Assist" -> NikaClient.isCrystalAssistEnabled();
             case "Fast Anchor" -> NikaClient.isFastAnchorEnabled();
             case "Fast Crystal" -> NikaClient.isFastCrystalEnabled();
+            case "Spear Boost Assist" -> NikaClient.isSpearBoostEnabled();
+            case "Spear Swap Assist" -> NikaClient.isSpearSwapEnabled();
             default -> false;
         };
     }
@@ -87,12 +91,14 @@ public final class VoidMenuScreen extends Screen {
         g.fill(0, 0, this.width, this.height, 0xD9080710);
         int cx = this.width / 2;
         int left = cx - 195, right = cx + 195;
-        int bottom = panelTop + 25 * 10 + 5;
+        int bottom = panelTop + 25 * 11 + 5;
         g.fill(left - 2, panelTop - 30, right + 2, bottom, 0xFF8F5CFF);
         g.fill(left, panelTop - 28, right, bottom - 2, 0xF5100D18);
         g.fill(left, panelTop - 28, right, panelTop - 25, 0xFFD0A8FF);
         g.drawCenteredString(this.font, "VOID CLIENT", cx, panelTop - 20, 0xFFD0A8FF);
-        g.drawCenteredString(this.font, "UTILITY MENU  •  RIGHT SHIFT TO TOGGLE", cx, panelTop - 7, 0xFFB7A9C9);
+        g.drawCenteredString(this.font, "COMBAT  /  VISUALS  /  PERFORMANCE", cx, panelTop - 7, 0xFFB7A9C9);
+        g.drawString(this.font, "VISUALS & PERFORMANCE", cx - 185, panelTop - 1, 0xFFB7A9C9);
+        g.drawString(this.font, "COMBAT ASSISTS", cx - 185, panelTop + 4 * 25 - 1, 0xFFD0A8FF);
         super.render(g, mx, my, delta);
     }
 
