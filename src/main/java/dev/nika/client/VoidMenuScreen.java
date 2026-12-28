@@ -80,6 +80,9 @@ public final class VoidMenuScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("HUD STATUS  "+(NikaClient.isModuleHudStatus(m.key)?"VISIBLE":"HIDDEN")), b -> {
                 NikaClient.toggleModuleHudStatus(m.key); rebuild();
             }).bounds(mainX+14,top+126,mainW-28,25).build());
+            addRenderableWidget(Button.builder(Component.literal("HUD DETAIL  "+NikaClient.getModuleHudDetailName(m.key)+"  CYCLE"), b -> {
+                NikaClient.cycleModuleHudDetail(m.key); rebuild();
+            }).bounds(mainX+14,top+164,mainW-28,25).build());
         }
 
         if (!settingsOpen && category.equals("VISUALS")) {
@@ -159,12 +162,12 @@ public final class VoidMenuScreen extends Screen {
         g.drawString(font,settingsOpen?"MODULE SETTINGS":"SELECT A MODULE",left+side+18,top+32,MUTED);
         if(settingsOpen) {
             Module m=find(selected);
-            g.fill(mainX+12,top+166,mainX+mainW,top+238,CARD);
-            g.drawString(font,m.name,left+side+24,top+178,PURPLE);
-            g.drawString(font,m.description,left+side+24,top+197,0xFFE8E0EF);
-            g.drawString(font,"Settings are saved to voidclient.properties.",left+side+24,top+220,MUTED);
+            g.fill(mainX+12,top+205,mainX+mainW,top+277,CARD);
+            g.drawString(font,m.name,left+side+24,top+217,PURPLE);
+            g.drawString(font,m.description,left+side+24,top+236,0xFFE8E0EF);
+            g.drawString(font,"HUD detail: "+NikaClient.getModuleHudDetailName(m.key),left+side+24,top+258,MUTED);
             if(m.key.equals("spearBoost") || m.key.equals("spearSwap"))
-                g.drawString(font,"Manual assist only — no automated combat actions.",left+side+24,top+254,0xFFFFCF78);
+                g.drawString(font,"Manual assist only - no automated combat actions.",left+side+24,top+294,0xFFFFCF78);
         } else {
             int count=(int)MODULES.stream().filter(m->m.group.equals(category)).count();
             g.drawString(font,count+" MODULES",left+side+18,top+panelH-18,MUTED);
