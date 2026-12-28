@@ -41,12 +41,6 @@ public class NikaClient implements ClientModInitializer {
     private static boolean storageEspEnabled = true;
     private static final List<String> nearbyStorage = new ArrayList<>();
     private static int scanTicks;
-    private static int anchorScanTicks;
-    private static BlockPos nearbyThreatAnchor;
-    private static BlockPos lastAlertedAnchor;
-    private static boolean autoAnchorDefenceActive;
-    private static boolean wasSneakingBeforeAnchor;
-    private static int previousSelectedSlot = -1;
     private static final List<BlockPos> waypoints = new ArrayList<>();
     private static KeyMapping addWaypointKey;
     private static boolean fpsBoostEnabled;
@@ -55,6 +49,8 @@ public class NikaClient implements ClientModInitializer {
     private static boolean crystalAssistEnabled = true;
     private static boolean fastAnchorEnabled;
     private static boolean fastCrystalEnabled;
+    private static boolean spearBoostEnabled;
+    private static boolean spearSwapEnabled;
     private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
     private static int oldRenderDistance, oldSimulationDistance;
@@ -100,70 +96,10 @@ public class NikaClient implements ClientModInitializer {
                 scanTicks = 0;
                 scanNearbyStorage(client);
             }
-            if (++anchorScanTicks >= 2) {
-                anchorScanTicks = 0;
-                scanForThreatAnchor(client);
-            }
         });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("voidclient", "hud"),
             (graphics, deltaTracker) -> renderHud(graphics));
-    }
-
-    private static void scanForThreatAnchor(Minecraft client) {
-        nearbyThreatAnchor = null;
-        if (client.level == null || client.player == null || client.level.dimension() != Level.OVERWORLD) {
-            lastAlertedAnchor = null;
-            return;
-        }
-        BlockPos center = client.player.blockPosition();
-        int radius = 6;
-        double closest = Double.MAX_VALUE;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -4; dy <= 4; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
-                    BlockPos pos = center.offset(dx, dy, dz);
-                    if (!client.level.hasChunkAt(pos)) continue;
-                    if (!client.level.getBlockState(pos).is(Blocks.RESPAWN_ANCHOR)) continue;
-                    double distance = center.distSqr(pos);
-                    if (distance < closest) {
-                        closest = distance;
-                        nearbyThreatAnchor = pos.immutable();
-                    }
-                }
-            }
-        }
-        if (nearbyThreatAnchor != null) {
-            if (!nearbyThreatAnchor.equals(lastAlertedAnchor)) {
-                client.player.displayClientMessage(
-                    Component.literal("§c[VOID] ANCHOR ALERT: Sneak + Glowstone selected"), true);
-                lastAlertedAnchor = nearbyThreatAnchor;
-            }
-            // Defensive convenience only: crouch and select Glowstone if it is already on the hotbar.
-            if (!autoAnchorDefenceActive) {
-                wasSneakingBeforeAnchor = client.options.keyShift.isDown();
-                previousSelectedSlot = client.player.getInventory().getSelectedSlot();
-            }
-            client.options.keyShift.setDown(true);
-            autoAnchorDefenceActive = true;
-            for (int slot = 0; slot < 9; slot++) {
-                if (client.player.getInventory().getItem(slot).is(Items.GLOWSTONE)) {
-                    client.player.getInventory().setSelectedSlot(slot);
-                    break;
-                }
-            }
-        } else {
-            if (autoAnchorDefenceActive) {
-                client.options.keyShift.setDown(wasSneakingBeforeAnchor);
-                if (previousSelectedSlot >= 0) {
-                    client.player.getInventory().setSelectedSlot(previousSelectedSlot);
-                }
-                previousSelectedSlot = -1;
-                autoAnchorDefenceActive = false;
-            }
-            lastAlertedAnchor = null;
-        }
     }
 
     private static void scanNearbyStorage(Minecraft client) {
@@ -209,6 +145,8 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("crystalAssist", Boolean.toString(crystalAssistEnabled));
             p.setProperty("fastAnchor", Boolean.toString(fastAnchorEnabled));
             p.setProperty("fastCrystal", Boolean.toString(fastCrystalEnabled));
+            p.setProperty("spearBoost", Boolean.toString(spearBoostEnabled));
+            p.setProperty("spearSwap", Boolean.toString(spearSwapEnabled));
             p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
@@ -234,6 +172,8 @@ public class NikaClient implements ClientModInitializer {
             crystalAssistEnabled = Boolean.parseBoolean(p.getProperty("crystalAssist", "true"));
             fastAnchorEnabled = Boolean.parseBoolean(p.getProperty("fastAnchor", "false"));
             fastCrystalEnabled = Boolean.parseBoolean(p.getProperty("fastCrystal", "false"));
+            spearBoostEnabled = Boolean.parseBoolean(p.getProperty("spearBoost", "false"));
+            spearSwapEnabled = Boolean.parseBoolean(p.getProperty("spearSwap", "false"));
             waypoints.clear();
             for (String entry : p.getProperty("waypoints", "").split(";")) {
                 if (entry.isBlank()) continue;
@@ -268,6 +208,10 @@ public class NikaClient implements ClientModInitializer {
     public static void toggleFastAnchor() { fastAnchorEnabled = !fastAnchorEnabled; saveConfig(); }
     public static boolean isFastCrystalEnabled() { return fastCrystalEnabled; }
     public static void toggleFastCrystal() { fastCrystalEnabled = !fastCrystalEnabled; saveConfig(); }
+    public static boolean isSpearBoostEnabled() { return spearBoostEnabled; }
+    public static void toggleSpearBoost() { spearBoostEnabled = !spearBoostEnabled; saveConfig(); }
+    public static boolean isSpearSwapEnabled() { return spearSwapEnabled; }
+    public static void toggleSpearSwap() { spearSwapEnabled = !spearSwapEnabled; saveConfig(); }
 
     private static boolean isFastAnchorReady(Minecraft client) {
         if (client == null || client.player == null || client.level == null
@@ -414,13 +358,6 @@ public class NikaClient implements ClientModInitializer {
         int alertY = 112;
         if (!minecraft.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
             graphics.drawString(minecraft.font, "TOTEM ALERT: Offhand empty", 260, alertY, 0xFFFFC45C);
-            alertY += 13;
-        }
-        if (nearbyThreatAnchor != null) {
-            graphics.drawString(minecraft.font, "AUTO SAFE ANCHOR: THREAT NEARBY", 260, alertY, 0xFFFF6B6B);
-            alertY += 13;
-            graphics.drawString(minecraft.font, "Anchor: " + nearbyThreatAnchor.getX() + " "
-                + nearbyThreatAnchor.getY() + " " + nearbyThreatAnchor.getZ(), 260, alertY, 0xFFFFC4C4);
             alertY += 13;
         }
         if (minecraft.player.fallDistance > 3.0f) {
