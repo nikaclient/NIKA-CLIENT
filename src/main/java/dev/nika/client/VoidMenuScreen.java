@@ -12,7 +12,7 @@ public final class VoidMenuScreen extends Screen {
 
     @Override
     protected void init() {
-        int cx = this.width / 2, top = Math.max(14, this.height / 2 - 150);
+        int cx = this.width / 2, top = Math.max(10, this.height / 2 - 160);
         int w = 220, h = 20, gap = 20;
         addToggle(cx, top, w, h, "HUD", NikaClient.isHudEnabled(), NikaClient::toggleHud);
         addToggle(cx, top + gap, w, h, "FPS Counter", NikaClient.isFpsEnabled(), NikaClient::toggleFps);
@@ -24,10 +24,11 @@ public final class VoidMenuScreen extends Screen {
         addToggle(cx, top + gap * 7, w, h, "Storage ESP", NikaClient.isStorageEspEnabled(), NikaClient::toggleStorageEsp);
         addToggle(cx, top + gap * 8, w, h, "FPS Boost", NikaClient.isFpsBoostEnabled(), NikaClient::toggleFpsBoost);
         addToggle(cx, top + gap * 9, w, h, "No Lag Preset", NikaClient.isNoLagEnabled(), NikaClient::toggleNoLag);
+        addToggle(cx, top + gap * 10, w, h, "Auto Totem", NikaClient.isAutoTotemEnabled(), NikaClient::toggleAutoTotem);
         this.addRenderableWidget(Button.builder(Component.literal("Save Config"), b -> {
             NikaClient.saveConfig();
             b.setMessage(Component.literal("Config Saved"));
-        }).bounds(cx - w / 2, top + gap * 10, w, h).build());
+        }).bounds(cx - w / 2, top + gap * 15, w, h).build());
         this.addRenderableWidget(Button.builder(Component.literal("Installed Mods"), b ->
             this.minecraft.setScreen(new InstalledModsScreen(this)))
             .bounds(cx - w / 2, top + gap * 11, w, h).build());
@@ -64,6 +65,7 @@ public final class VoidMenuScreen extends Screen {
             case "Storage ESP" -> NikaClient.isStorageEspEnabled();
             case "FPS Boost" -> NikaClient.isFpsBoostEnabled();
             case "No Lag Preset" -> NikaClient.isNoLagEnabled();
+            case "Auto Totem" -> NikaClient.isAutoTotemEnabled();
             default -> false;
         };
     }
