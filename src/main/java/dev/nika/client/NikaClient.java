@@ -42,6 +42,8 @@ public class NikaClient implements ClientModInitializer {
     private static int anchorScanTicks;
     private static BlockPos nearbyThreatAnchor;
     private static BlockPos lastAlertedAnchor;
+    private static boolean autoAnchorDefenceActive;
+    private static int previousSelectedSlot = -1;
     private static boolean fpsBoostEnabled;
     private static boolean noLagEnabled;
     private static boolean savedPerformanceOptions;
@@ -114,11 +116,26 @@ public class NikaClient implements ClientModInitializer {
                 }
             }
         }
-        if (nearbyThreatAnchor != null && !nearbyThreatAnchor.equals(lastAlertedAnchor)) {
-            client.player.displayClientMessage(
-                Component.literal("§c[VOID] DANGER: Respawn Anchor nearby! Move away!"), true);
-            lastAlertedAnchor = nearbyThreatAnchor;
-        } else if (nearbyThreatAnchor == null) {
+        if (nearbyThreatAnchor != null) {
+            if (!nearbyThreatAnchor.equals(lastAlertedAnchor)) {
+                client.player.displayClientMessage(
+                    Component.literal("§c[VOID] ANCHOR ALERT: Sneak + Glowstone selected"), true);
+                lastAlertedAnchor = nearbyThreatAnchor;
+            }
+            // Defensive convenience only: crouch and select Glowstone if it is already on the hotbar.
+            client.options.keyShift.setDown(true);
+            autoAnchorDefenceActive = true;
+            for (int slot = 0; slot < 9; slot++) {
+                if (client.player.getInventory().getItem(slot).is(Items.GLOWSTONE)) {
+                    client.player.getInventory().selected = slot;
+                    break;
+                }
+            }
+        } else {
+            if (autoAnchorDefenceActive) {
+                client.options.keyShift.setDown(false);
+                autoAnchorDefenceActive = false;
+            }
             lastAlertedAnchor = null;
         }
     }
