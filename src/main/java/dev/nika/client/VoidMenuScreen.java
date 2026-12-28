@@ -72,7 +72,7 @@ public final class VoidMenuScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
-        this.renderBackground(g, mx, my, delta);
+        g.fill(0, 0, this.width, this.height, 0xCC0B0712);
         g.drawCenteredString(this.font, "VOID CLIENT", this.width / 2, 8, 0xFFD0A8FF);
         super.render(g, mx, my, delta);
     }
