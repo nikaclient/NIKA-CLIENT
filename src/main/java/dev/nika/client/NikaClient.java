@@ -39,6 +39,10 @@ public class NikaClient implements ClientModInitializer {
     private static int scanTicks;
     private static boolean fpsBoostEnabled;
     private static boolean noLagEnabled;
+    private static boolean savedPerformanceOptions;
+    private static int oldRenderDistance, oldSimulationDistance;
+    private static boolean oldEntityShadows;
+    private static ParticleStatus oldParticles;
     private static KeyMapping openMenuKey;
     private static KeyMapping fovIncreaseKey;
     private static KeyMapping fovDecreaseKey;
