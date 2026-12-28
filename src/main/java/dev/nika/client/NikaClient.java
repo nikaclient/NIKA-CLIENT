@@ -51,6 +51,9 @@ public class NikaClient implements ClientModInitializer {
     private static boolean fastCrystalEnabled;
     private static boolean spearBoostEnabled;
     private static boolean spearSwapEnabled;
+    private static boolean sessionTimerEnabled = true;
+    private static boolean armorStatusEnabled = true;
+    private static final long sessionStartMillis = System.currentTimeMillis();
     private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
     private static int oldRenderDistance, oldSimulationDistance;
@@ -147,6 +150,8 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("fastCrystal", Boolean.toString(fastCrystalEnabled));
             p.setProperty("spearBoost", Boolean.toString(spearBoostEnabled));
             p.setProperty("spearSwap", Boolean.toString(spearSwapEnabled));
+            p.setProperty("sessionTimer", Boolean.toString(sessionTimerEnabled));
+            p.setProperty("armorStatus", Boolean.toString(armorStatusEnabled));
             p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
@@ -174,6 +179,8 @@ public class NikaClient implements ClientModInitializer {
             fastCrystalEnabled = Boolean.parseBoolean(p.getProperty("fastCrystal", "false"));
             spearBoostEnabled = Boolean.parseBoolean(p.getProperty("spearBoost", "false"));
             spearSwapEnabled = Boolean.parseBoolean(p.getProperty("spearSwap", "false"));
+            sessionTimerEnabled = Boolean.parseBoolean(p.getProperty("sessionTimer", "true"));
+            armorStatusEnabled = Boolean.parseBoolean(p.getProperty("armorStatus", "true"));
             waypoints.clear();
             for (String entry : p.getProperty("waypoints", "").split(";")) {
                 if (entry.isBlank()) continue;
@@ -212,6 +219,10 @@ public class NikaClient implements ClientModInitializer {
     public static void toggleSpearBoost() { spearBoostEnabled = !spearBoostEnabled; saveConfig(); }
     public static boolean isSpearSwapEnabled() { return spearSwapEnabled; }
     public static void toggleSpearSwap() { spearSwapEnabled = !spearSwapEnabled; saveConfig(); }
+    public static boolean isSessionTimerEnabled() { return sessionTimerEnabled; }
+    public static void toggleSessionTimer() { sessionTimerEnabled = !sessionTimerEnabled; saveConfig(); }
+    public static boolean isArmorStatusEnabled() { return armorStatusEnabled; }
+    public static void toggleArmorStatus() { armorStatusEnabled = !armorStatusEnabled; saveConfig(); }
 
     private static boolean isFastAnchorReady(Minecraft client) {
         if (client == null || client.player == null || client.level == null
@@ -299,9 +310,10 @@ public class NikaClient implements ClientModInitializer {
         if (minecraft.player == null) return;
         int lines = enabledLineCount();
         int storageLines = storageEspEnabled ? Math.min(nearbyStorage.size(), 6) + 1 : 0;
+        int armorLines = armorStatusEnabled ? 4 : 0;
         int x = 10, y = 10;
         int purple = 0xFFD0A8FF, background = 0xE5100D18, white = 0xFFF4EFFA;
-        int panelHeight = 28 + (lines + storageLines) * 15;
+        int panelHeight = 28 + (lines + storageLines + armorLines) * 15;
         graphics.fill(x - 1, y - 1, x + 237, y + panelHeight + 1, 0xFF8F5CFF);
         graphics.fill(x, y, x + 236, y + panelHeight, background);
         graphics.fill(x, y, x + 236, y + 3, purple);
@@ -321,6 +333,11 @@ public class NikaClient implements ClientModInitializer {
         if (clockEnabled) graphics.drawString(minecraft.font,
             "Time: " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")),
             x + 8, y + line++ * 15, white);
+        if (sessionTimerEnabled) {
+            long elapsed = Math.max(0L, (System.currentTimeMillis() - sessionStartMillis) / 1000L);
+            String duration = String.format(java.util.Locale.ROOT, "%02d:%02d:%02d", elapsed / 3600, (elapsed % 3600) / 60, elapsed % 60);
+            graphics.drawString(minecraft.font, "SESSION: " + duration, x + 8, y + line++ * 15, white);
+        }
         if (minimapEnabled) {
             String[] compass = {"S", "W", "N", "E"};
             int sector = Math.floorMod(Math.round(minecraft.player.getYRot() / 90f), 4);
@@ -349,6 +366,12 @@ public class NikaClient implements ClientModInitializer {
                 graphics.drawString(minecraft.font, nearbyStorage.get(i), x + 8, y + line++ * 15, white);
             }
         }
+        if (armorStatusEnabled) {
+            line = drawArmorLine(graphics, minecraft, x + 8, y, line, net.minecraft.world.entity.EquipmentSlot.HEAD, "HELMET", white);
+            line = drawArmorLine(graphics, minecraft, x + 8, y, line, net.minecraft.world.entity.EquipmentSlot.CHEST, "CHEST", white);
+            line = drawArmorLine(graphics, minecraft, x + 8, y, line, net.minecraft.world.entity.EquipmentSlot.LEGS, "LEGS", white);
+            line = drawArmorLine(graphics, minecraft, x + 8, y, line, net.minecraft.world.entity.EquipmentSlot.FEET, "BOOTS", white);
+        }
         if (minimapEnabled) renderMiniMap(graphics, minecraft, 260, 10);
         if (!waypoints.isEmpty()) {
             BlockPos target = waypoints.stream().min(java.util.Comparator.comparingDouble(pos -> minecraft.player.blockPosition().distSqr(pos))).orElse(waypoints.get(0));
@@ -363,6 +386,26 @@ public class NikaClient implements ClientModInitializer {
         if (minecraft.player.fallDistance > 3.0f) {
             graphics.drawString(minecraft.font, "CLUTCH TIP: Check landing area", 260, alertY, 0xFFFFD65A);
         }
+    }
+
+    private static int drawArmorLine(GuiGraphics graphics, Minecraft minecraft, int x, int y, int line,
+                                     net.minecraft.world.entity.EquipmentSlot slot, String label, int color) {
+        var stack = minecraft.player.getItemBySlot(slot);
+        String value;
+        int textColor = color;
+        if (stack.isEmpty()) {
+            value = label + ": EMPTY";
+            textColor = 0xFF8F8798;
+        } else if (stack.isDamageableItem() && stack.getMaxDamage() > 0) {
+            int remaining = Math.max(0, 100 - (stack.getDamageValue() * 100 / stack.getMaxDamage()));
+            value = label + ": " + remaining + "%";
+            if (remaining <= 15) textColor = 0xFFFF7777;
+            else if (remaining <= 35) textColor = 0xFFFFC45C;
+        } else {
+            value = label + ": " + stack.getHoverName().getString();
+        }
+        graphics.drawString(minecraft.font, value, x, y + line * 15, textColor);
+        return line + 1;
     }
 
     private static void renderMiniMap(GuiGraphics graphics, Minecraft minecraft, int x, int y) {
@@ -412,6 +455,7 @@ public class NikaClient implements ClientModInitializer {
         if (coordinatesEnabled) count++;
         if (directionEnabled) count++;
         if (clockEnabled) count++;
+        if (sessionTimerEnabled) count++;
         if (minimapEnabled) count++;
         if (crystalAssistEnabled) count++;
         if (fastAnchorEnabled) count++;
