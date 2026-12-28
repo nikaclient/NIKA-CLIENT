@@ -221,6 +221,39 @@ public class NikaClient implements ClientModInitializer {
                 graphics.drawString(minecraft.font, nearbyStorage.get(i), x + 8, y + line++ * 15, white);
             }
         }
+        if (minimapEnabled) renderMiniMap(graphics, minecraft, 230, 10);
+    }
+
+    private static void renderMiniMap(GuiGraphics graphics, Minecraft minecraft, int x, int y) {
+        if (minecraft.level == null || minecraft.player == null) return;
+        int cell = 7;
+        int radius = 5;
+        BlockPos playerPos = minecraft.player.blockPosition();
+        graphics.fill(x - 3, y - 3, x + (radius * 2 + 1) * cell + 3,
+            y + (radius * 2 + 1) * cell + 3, 0xCC160F22);
+        graphics.fill(x - 3, y - 3, x + (radius * 2 + 1) * cell + 3, y - 1, 0xFFD0A8FF);
+        for (int dz = -radius; dz <= radius; dz++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                BlockPos pos = playerPos.offset(dx, -1, dz);
+                int color = 0xFF393342;
+                if (minecraft.level.hasChunkAt(pos)) {
+                    BlockState state = minecraft.level.getBlockState(pos);
+                    if (state.is(Blocks.WATER)) color = 0xFF356FA8;
+                    else if (state.is(BlockTags.LEAVES)) color = 0xFF39734A;
+                    else if (state.isAir()) color = 0xFF24202B;
+                    else if (state.is(Blocks.LAVA)) color = 0xFFB65326;
+                    else color = 0xFF77717F;
+                }
+                int px = x + (dx + radius) * cell;
+                int py = y + (dz + radius) * cell;
+                graphics.fill(px, py, px + cell - 1, py + cell - 1, color);
+            }
+        }
+        int centerX = x + radius * cell;
+        int centerY = y + radius * cell;
+        graphics.fill(centerX + 1, centerY, centerX + cell - 1, centerY + cell, 0xFFFFD65A);
+        graphics.fill(centerX, centerY + 1, centerX + cell, centerY + cell - 1, 0xFFFFD65A);
+        graphics.drawString(minecraft.font, "N", x + radius * cell + 2, y + (radius * 2 + 1) * cell + 4, 0xFFFFFFFF);
     }
 
     private static int enabledLineCount() {
