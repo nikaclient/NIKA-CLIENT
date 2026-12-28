@@ -3,10 +3,10 @@ plugins {
 }
 
 version = '1.0.0'
-group = 'dev.nika'
+group = 'dev.voidclient'
 
 base {
-    archivesName = 'nika-client'
+    archivesName = 'void-client'
 }
 
 repositories {
