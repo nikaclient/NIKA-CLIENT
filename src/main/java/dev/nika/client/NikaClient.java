@@ -98,10 +98,6 @@ public class NikaClient implements ClientModInitializer {
         }
     }
 
-    public static boolean isFpsBoostEnabled() { return fpsBoostEnabled; }
-    public static void toggleFpsBoost() { fpsBoostEnabled = !fpsBoostEnabled; saveConfig(); }
-    public static boolean isNoLagEnabled() { return noLagEnabled; }
-    public static void toggleNoLag() { noLagEnabled = !noLagEnabled; saveConfig(); }
     public static void saveConfig() {
         try {
             Properties p = new Properties();
@@ -113,8 +109,6 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("compass", Boolean.toString(minimapEnabled));
             p.setProperty("customFov", Boolean.toString(customFovEnabled));
             p.setProperty("storageEsp", Boolean.toString(storageEspEnabled));
-            p.setProperty("fpsBoost", Boolean.toString(fpsBoostEnabled));
-            p.setProperty("noLag", Boolean.toString(noLagEnabled));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
         } catch (Exception ignored) { }
@@ -133,8 +127,6 @@ public class NikaClient implements ClientModInitializer {
             minimapEnabled = Boolean.parseBoolean(p.getProperty("compass", "true"));
             customFovEnabled = Boolean.parseBoolean(p.getProperty("customFov", "true"));
             storageEspEnabled = Boolean.parseBoolean(p.getProperty("storageEsp", "true"));
-            fpsBoostEnabled = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
-            noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
         } catch (Exception ignored) { }
     }
 
