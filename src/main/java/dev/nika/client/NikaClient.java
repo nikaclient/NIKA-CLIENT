@@ -27,6 +27,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.HashMap;
+import java.util.Map;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -53,6 +55,7 @@ public class NikaClient implements ClientModInitializer {
     private static boolean spearSwapEnabled;
     private static boolean sessionTimerEnabled = true;
     private static boolean armorStatusEnabled = true;
+    private static final Map<String, Boolean> moduleHudStatus = new HashMap<>();
     private static final long sessionStartMillis = System.currentTimeMillis();
     private static int autoTotemTicks;
     private static boolean savedPerformanceOptions;
@@ -152,6 +155,7 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("spearSwap", Boolean.toString(spearSwapEnabled));
             p.setProperty("sessionTimer", Boolean.toString(sessionTimerEnabled));
             p.setProperty("armorStatus", Boolean.toString(armorStatusEnabled));
+            for (var entry : moduleHudStatus.entrySet()) p.setProperty("moduleHud." + entry.getKey(), Boolean.toString(entry.getValue()));
             p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
@@ -181,6 +185,8 @@ public class NikaClient implements ClientModInitializer {
             spearSwapEnabled = Boolean.parseBoolean(p.getProperty("spearSwap", "false"));
             sessionTimerEnabled = Boolean.parseBoolean(p.getProperty("sessionTimer", "true"));
             armorStatusEnabled = Boolean.parseBoolean(p.getProperty("armorStatus", "true"));
+            moduleHudStatus.clear();
+            for (String key : new String[]{"crystalAssist","fastAnchor","fastCrystal","spearBoost","spearSwap","fpsBoost","noLag","autoTotem","sessionTimer","armorStatus","storageEsp","customFov","minimap","fps","coordinates","direction","clock"}) moduleHudStatus.put(key, Boolean.parseBoolean(p.getProperty("moduleHud." + key, "true")));
             waypoints.clear();
             for (String entry : p.getProperty("waypoints", "").split(";")) {
                 if (entry.isBlank()) continue;
@@ -215,6 +221,8 @@ public class NikaClient implements ClientModInitializer {
     public static void toggleFastAnchor() { fastAnchorEnabled = !fastAnchorEnabled; saveConfig(); }
     public static boolean isFastCrystalEnabled() { return fastCrystalEnabled; }
     public static void toggleFastCrystal() { fastCrystalEnabled = !fastCrystalEnabled; saveConfig(); }
+    public static boolean isModuleHudStatus(String key) { return moduleHudStatus.getOrDefault(key, true); }
+    public static void toggleModuleHudStatus(String key) { moduleHudStatus.put(key, !isModuleHudStatus(key)); saveConfig(); }
     public static boolean isSpearBoostEnabled() { return spearBoostEnabled; }
     public static void toggleSpearBoost() { spearBoostEnabled = !spearBoostEnabled; saveConfig(); }
     public static boolean isSpearSwapEnabled() { return spearSwapEnabled; }
@@ -345,17 +353,17 @@ public class NikaClient implements ClientModInitializer {
                 + compass[(sector + 1) % 4] + " | " + compass[(sector + 2) % 4],
                 x + 8, y + line++ * 15, purple);
         }
-        if (crystalAssistEnabled) {
+        if (crystalAssistEnabled && isModuleHudStatus("crystalAssist")) {
             boolean ready = isCrystalPlacementReady(minecraft);
             graphics.drawString(minecraft.font, "CRYSTAL ASSIST: " + (ready ? "READY" : "WAITING"),
                 x + 8, y + line++ * 15, ready ? 0xFF83E6B1 : 0xFFFFC45C);
         }
-        if (fastAnchorEnabled) {
+        if (fastAnchorEnabled && isModuleHudStatus("fastAnchor")) {
             boolean ready = isFastAnchorReady(minecraft);
             graphics.drawString(minecraft.font, "FAST ANCHOR: " + (ready ? "READY" : "CHECK TARGET / GLOWSTONE"),
                 x + 8, y + line++ * 15, ready ? 0xFF83E6B1 : 0xFFFFC45C);
         }
-        if (fastCrystalEnabled) {
+        if (fastCrystalEnabled && isModuleHudStatus("fastCrystal")) {
             boolean ready = isFastCrystalReady(minecraft);
             graphics.drawString(minecraft.font, "FAST CRYSTAL: " + (ready ? "READY" : "CHECK BASE / CRYSTAL"),
                 x + 8, y + line++ * 15, ready ? 0xFF83E6B1 : 0xFFFFC45C);
