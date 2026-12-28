@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.tags.BlockTags;
 import org.lwjgl.glfw.GLFW;
@@ -222,6 +224,20 @@ public class NikaClient implements ClientModInitializer {
             }
         }
         if (minimapEnabled) renderMiniMap(graphics, minecraft, 230, 10);
+        int alertY = 112;
+        if (!minecraft.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+            graphics.drawString(minecraft.font, "TOTEM ALERT: Offhand empty", 230, alertY, 0xFFFFC45C);
+            alertY += 13;
+        }
+        if (minecraft.level.dimension() == Level.OVERWORLD
+            && (minecraft.player.getMainHandItem().is(Items.RESPAWN_ANCHOR)
+                || minecraft.player.getOffhandItem().is(Items.RESPAWN_ANCHOR))) {
+            graphics.drawString(minecraft.font, "WARNING: Anchor unsafe here", 230, alertY, 0xFFFF6B6B);
+            alertY += 13;
+        }
+        if (minecraft.player.fallDistance > 3.0f) {
+            graphics.drawString(minecraft.font, "CLUTCH TIP: Check landing area", 230, alertY, 0xFFFFD65A);
+        }
     }
 
     private static void renderMiniMap(GuiGraphics graphics, Minecraft minecraft, int x, int y) {
