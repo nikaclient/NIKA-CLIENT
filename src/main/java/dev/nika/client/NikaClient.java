@@ -43,7 +43,10 @@ public class NikaClient implements ClientModInitializer {
     private static BlockPos nearbyThreatAnchor;
     private static BlockPos lastAlertedAnchor;
     private static boolean autoAnchorDefenceActive;
+    private static boolean wasSneakingBeforeAnchor;
     private static int previousSelectedSlot = -1;
+    private static final List<BlockPos> waypoints = new ArrayList<>();
+    private static KeyMapping addWaypointKey;
     private static boolean fpsBoostEnabled;
     private static boolean noLagEnabled;
     private static boolean savedPerformanceOptions;
@@ -65,6 +68,9 @@ public class NikaClient implements ClientModInitializer {
         fovDecreaseKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.voidclient.fov_decrease", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_LEFT_BRACKET, KeyMapping.Category.MISC));
+        addWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.voidclient.add_waypoint", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_M, KeyMapping.Category.MISC));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (customFovEnabled && fovIncreaseKey.consumeClick()) {
@@ -73,6 +79,7 @@ public class NikaClient implements ClientModInitializer {
             while (customFovEnabled && fovDecreaseKey.consumeClick()) {
                 client.options.fov().set(Math.max(30, client.options.fov().get() - 5));
             }
+            while (addWaypointKey.consumeClick()) addWaypoint(client);
             while (openMenuKey.consumeClick()) {
                 if (client.screen instanceof VoidMenuScreen) client.setScreen(null);
                 else if (client.screen == null) client.setScreen(new VoidMenuScreen());
@@ -123,6 +130,10 @@ public class NikaClient implements ClientModInitializer {
                 lastAlertedAnchor = nearbyThreatAnchor;
             }
             // Defensive convenience only: crouch and select Glowstone if it is already on the hotbar.
+            if (!autoAnchorDefenceActive) {
+                wasSneakingBeforeAnchor = client.options.keyShift.isDown();
+                previousSelectedSlot = client.player.getInventory().getSelectedSlot();
+            }
             client.options.keyShift.setDown(true);
             autoAnchorDefenceActive = true;
             for (int slot = 0; slot < 9; slot++) {
@@ -133,7 +144,11 @@ public class NikaClient implements ClientModInitializer {
             }
         } else {
             if (autoAnchorDefenceActive) {
-                client.options.keyShift.setDown(false);
+                client.options.keyShift.setDown(wasSneakingBeforeAnchor);
+                if (previousSelectedSlot >= 0) {
+                    client.player.getInventory().setSelectedSlot(previousSelectedSlot);
+                }
+                previousSelectedSlot = -1;
                 autoAnchorDefenceActive = false;
             }
             lastAlertedAnchor = null;
@@ -177,6 +192,7 @@ public class NikaClient implements ClientModInitializer {
             p.setProperty("storageEsp", Boolean.toString(storageEspEnabled));
             p.setProperty("fpsBoost", Boolean.toString(fpsBoostEnabled));
             p.setProperty("noLag", Boolean.toString(noLagEnabled));
+            p.setProperty("waypoints", waypoints.stream().map(pos -> pos.getX() + "," + pos.getY() + "," + pos.getZ()).reduce((a,b) -> a + ";" + b).orElse(""));
             Path file = FabricLoader.getInstance().getConfigDir().resolve("voidclient.properties");
             try (var out = Files.newOutputStream(file)) { p.store(out, "VOID CLIENT settings"); }
         } catch (Exception ignored) { }
@@ -197,8 +213,28 @@ public class NikaClient implements ClientModInitializer {
             storageEspEnabled = Boolean.parseBoolean(p.getProperty("storageEsp", "true"));
             fpsBoostEnabled = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
             noLagEnabled = Boolean.parseBoolean(p.getProperty("noLag", "false"));
+            waypoints.clear();
+            for (String entry : p.getProperty("waypoints", "").split(";")) {
+                if (entry.isBlank()) continue;
+                try {
+                    String[] xyz = entry.split(",");
+                    if (xyz.length == 3) waypoints.add(new BlockPos(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2])));
+                } catch (NumberFormatException ignored) { }
+            }
         } catch (Exception ignored) { }
     }
+
+    public static void addWaypoint(Minecraft client) {
+        if (client == null || client.player == null) return;
+        BlockPos pos = client.player.blockPosition().immutable();
+        if (waypoints.size() >= 20) waypoints.remove(0);
+        waypoints.add(pos);
+        saveConfig();
+        client.player.displayClientMessage(Component.literal("§d[VOID] Waypoint saved: "
+            + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()), true);
+    }
+
+    public static int getWaypointCount() { return waypoints.size(); }
 
     public static boolean isFpsBoostEnabled() { return fpsBoostEnabled; }
     public static void toggleFpsBoost() { fpsBoostEnabled = !fpsBoostEnabled; saveConfig(); }
@@ -282,6 +318,11 @@ public class NikaClient implements ClientModInitializer {
             }
         }
         if (minimapEnabled) renderMiniMap(graphics, minecraft, 230, 10);
+        if (!waypoints.isEmpty()) {
+            BlockPos target = waypoints.stream().min(java.util.Comparator.comparingDouble(pos -> minecraft.player.blockPosition().distSqr(pos))).orElse(waypoints.get(0));
+            double distance = Math.sqrt(minecraft.player.blockPosition().distSqr(target));
+            graphics.drawString(minecraft.font, "WAYPOINT: " + (int) distance + "m  (" + target.getX() + ", " + target.getY() + ", " + target.getZ() + ")", 230, 98, 0xFFD0A8FF);
+        }
         int alertY = 112;
         if (!minecraft.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
             graphics.drawString(minecraft.font, "TOTEM ALERT: Offhand empty", 230, alertY, 0xFFFFC45C);
@@ -322,6 +363,15 @@ public class NikaClient implements ClientModInitializer {
                 int px = x + (dx + radius) * cell;
                 int py = y + (dz + radius) * cell;
                 graphics.fill(px, py, px + cell - 1, py + cell - 1, color);
+            }
+        }
+        for (BlockPos waypoint : waypoints) {
+            int wx = waypoint.getX() - playerPos.getX();
+            int wz = waypoint.getZ() - playerPos.getZ();
+            if (Math.abs(wx) <= radius && Math.abs(wz) <= radius) {
+                int px = x + (wx + radius) * cell;
+                int py = y + (wz + radius) * cell;
+                graphics.fill(px, py, px + cell - 1, py + cell - 1, 0xFFFF55D8);
             }
         }
         int centerX = x + radius * cell;
