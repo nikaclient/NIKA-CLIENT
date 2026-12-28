@@ -34,8 +34,10 @@ public final class VoidMenuScreen extends Screen {
         addToggle(right, panelTop + row * 6, w, h, "Fast Crystal", NikaClient.isFastCrystalEnabled(), NikaClient::toggleFastCrystal);
         addToggle(left, panelTop + row * 7, w, h, "Spear Boost Assist", NikaClient.isSpearBoostEnabled(), NikaClient::toggleSpearBoost);
         addToggle(right, panelTop + row * 7, w, h, "Spear Swap Assist", NikaClient.isSpearSwapEnabled(), NikaClient::toggleSpearSwap);
+        addToggle(left, panelTop + row * 8, w, h, "Session Timer", NikaClient.isSessionTimerEnabled(), NikaClient::toggleSessionTimer);
+        addToggle(right, panelTop + row * 8, w, h, "Armor Status", NikaClient.isArmorStatusEnabled(), NikaClient::toggleArmorStatus);
 
-        int actionsY = panelTop + row * 8 + 8;
+        int actionsY = panelTop + row * 9 + 8;
         this.addRenderableWidget(Button.builder(Component.literal("Installed Mods"), b ->
             this.minecraft.setScreen(new InstalledModsScreen(this)))
             .bounds(left, actionsY, w, h).build());
@@ -82,6 +84,8 @@ public final class VoidMenuScreen extends Screen {
             case "Fast Crystal" -> NikaClient.isFastCrystalEnabled();
             case "Spear Boost Assist" -> NikaClient.isSpearBoostEnabled();
             case "Spear Swap Assist" -> NikaClient.isSpearSwapEnabled();
+            case "Session Timer" -> NikaClient.isSessionTimerEnabled();
+            case "Armor Status" -> NikaClient.isArmorStatusEnabled();
             default -> false;
         };
     }
@@ -91,7 +95,7 @@ public final class VoidMenuScreen extends Screen {
         g.fill(0, 0, this.width, this.height, 0xD9080710);
         int cx = this.width / 2;
         int left = cx - 195, right = cx + 195;
-        int bottom = panelTop + 25 * 11 + 5;
+        int bottom = panelTop + 25 * 12 + 5;
         g.fill(left - 2, panelTop - 30, right + 2, bottom, 0xFF8F5CFF);
         g.fill(left, panelTop - 28, right, bottom - 2, 0xF5100D18);
         g.fill(left, panelTop - 28, right, panelTop - 25, 0xFFD0A8FF);
